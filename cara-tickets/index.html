@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CARA Tickets Dashboard v46 (Strict Date Cap & US Month Format)</title>
+    <script>
+        // Start fetching Google Sheets data at t=0ms BEFORE external scripts (Tailwind/React) block the network
+        window.__CARA_DEFAULT_URL__ = 'https://script.google.com/macros/s/AKfycbyJmOkVWP0FbPtU7Ppr1UBCc8phQXhpMUSjZMAjVHJTuDcmnefy16PX0C46gbFpsjydhg/exec';
+        window.__CARA_URL_KEY__ = 'cara_google_webapp_url';
+        (function() {
+            try {
+                var savedUrl = localStorage.getItem(window.__CARA_URL_KEY__) || window.__CARA_DEFAULT_URL__;
+                if (savedUrl && savedUrl.indexOf('https://script.google.com/macros/s/') === 0) {
+                    var sep = savedUrl.indexOf('?') === -1 ? '?' : '&';
+                    window.__CARA_BOOT_FETCH__ = {
+                        url: savedUrl,
+                        startedAt: performance.now(),
+                        promise: fetch(savedUrl + sep + 'mode=compact', { cache: 'no-store' })
+                    };
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://script.google.com" crossorigin>
+    <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <style>
+        body { background-color: #16181D; color: #D1D5DB; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #16181D; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #FF7900; }
+        .bar-chart { transition: width 0.5s ease-out; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .cards-container { display: flex; gap: 16px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 12px; }
+        .cards-container::-webkit-scrollbar { height: 8px; }
+        .cards-container::-webkit-scrollbar-track { background: #1e222d; border-radius: 4px; }
+        .cards-container::-webkit-scrollbar-thumb { background: #424a5e; border-radius: 4px; }
+        .cards-container::-webkit-scrollbar-thumb:hover { background: #5b6580; }
+        .card-item { flex: 0 0 auto; min-width: 220px; }
+
+        /* Flip Card CSS - Hardware Accelerated 3D Paper Flip */
+        .flip-card {
+            background-color: transparent;
+            perspective: 1200px;
+            width: 100%;
+            height: 340px;
+            contain: layout style;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            will-change: transform;
+        }
+        .flip-card:hover .flip-card-inner {
+            transform: rotateY(180deg);
+            -webkit-transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 0.375rem;
+            background-color: #1F2228;
+            border: 1px solid #1f2937;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+        .flip-card-front {
+            transform: rotateY(0deg);
+            -webkit-transform: rotateY(0deg);
+            z-index: 2;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+            -webkit-transform: rotateY(180deg);
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script>
+    (function() {
+        const { useState, useRef, useMemo, useEffect, useCallback, memo } = React;
+        const h = React.createElement;
+
+        const URL_STORAGE_KEY = window.__CARA_URL_KEY__ || 'cara_google_webapp_url';
+        const DEFAULT_URL = window.__CARA_DEFAULT_URL__ || 'https://script.google.com/macros/s/AKfycbyJmOkVWP0FbPtU7Ppr1UBCc8phQXhpMUSjZMAjVHJTuDcmnefy16PX0C46gbFpsjydhg/exec';
+
+        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const fullMonthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const ITEMS_PER_PAGE = 50;
+        const CARDS_PER_PAGE = 21;
+        const KANBAN_MAX_ITEMS = 100;
+        const BASE_COLORS = ['#FF7900', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F43F5E', '#84CC16', '#06B6D4', '#6366F1', '#D946EF', '#F97316'];
+
+        // IndexedDB Cache (supports 100MB+ datasets)
+        const IDBCache = {
+            dbName: 'CARA_Tickets_DB_v2',
+            storeName: 'cache',
+            key: 'tickets_payload',
+            open() {
+                return new Promise((resolve, reject) => {
+                    if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+                    const req = indexedDB.open(this.dbName, 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(this.storeName)) {
+                            db.createObjectStore(this.storeName);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            },
+            async get() {
+                try {
+                    const db = await this.open();
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(this.storeName, 'readonly');
+                        const req = tx.objectStore(this.storeName).get(this.key);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => resolve(null);
+                    });
+                } catch (e) {
+                    return null;
+                }
+            },
+            async set(data) {
+                try {
+                    const db = await this.open();
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(this.storeName, 'readwrite');
+                        tx.objectStore(this.storeName).put(data, this.key);
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => resolve(false);
+                    });
+                } catch (e) {
+                    return false;
+                }
+            }
+        };
+
+        try { localStorage.removeItem('cara_tickets_cache_v1'); } catch (e) {}
+
+        // Lazy loader for XLSX library
+        let xlsxLoaderPromise = null;
+        function ensureXlsxLoaded() {
+            if (window.XLSX) return Promise.resolve(window.XLSX);
+            if (!xlsxLoaderPromise) {
+                xlsxLoaderPromise = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+                    script.onload = () => resolve(window.XLSX);
+                    script.onerror = () => reject(new Error('Failed to load XLSX library'));
+                    document.head.appendChild(script);
+                });
+            }
+            return xlsxLoaderPromise;
+        }
+
+        // Stream HTTP response with live byte progress so large payloads never appear frozen
+        async function readResponseWithProgress(res, onProgress) {
+            if (!res.body || !res.body.getReader) {
+                return await res.text();
+            }
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let receivedBytes = 0;
+            let chunks = '';
+            let lastReport = 0;
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                receivedBytes += value.byteLength;
+                chunks += decoder.decode(value, { stream: true });
+                const now = performance.now();
+                if (now - lastReport > 100) {
+                    lastReport = now;
+                    onProgress(receivedBytes);
+                }
+            }
+            chunks += decoder.decode();
+            onProgress(receivedBytes);
+            return chunks;
+        }
+
+        const pad2 = (n) => n < 10 ? '0' + n : '' + n;
+
+        function formatUSDate(d) {
+            if (!d || isNaN(d.getTime())) return "N/A";
+            return `${monthNames[d.getMonth()]} ${pad2(d.getDate())}, ${d.getFullYear()}`;
+        }
+
+        function formatUSLongDate(d) {
+            if (!d || isNaN(d.getTime())) return "N/A";
+            return `${fullMonthNames[d.getMonth()]} ${pad2(d.getDate())}, ${d.getFullYear()}`;
+        }
+
+        function formatUSNumericDate(d) {
+            if (!d || isNaN(d.getTime())) return "N/A";
+            return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}/${d.getFullYear()}`;
+        }
+
+        function formatISODate(d) {
+            if (!d || isNaN(d.getTime())) return "N/A";
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        }
+
+        // Strict current date ceiling (today 23:59:59.999 local time — ZERO future tolerance)
+        function getMaxValidTimestamp() {
+            const d = new Date();
+            d.setHours(23, 59, 59, 999);
+            return d.getTime();
+        }
+
+        // Extract report date from filename (e.g. CARA_DailyReportBilling_1.4_25-11-26_021459.csv -> Nov 25, 2026)
+        function extractReportDateFromFilename(filename, todayMaxTs = null) {
+            if (!filename) return null;
+            const limitTs = todayMaxTs !== null ? todayMaxTs : getMaxValidTimestamp();
+            const base = String(filename).replace(/\.[^.]+$/, '');
+            const matches = base.matchAll(/(?:^|[^\d])(\d{2,4})[-_\/.](\d{1,2})[-_\/.](\d{2,4})(?=$|[^\d])/g);
+            for (const m of matches) {
+                const a = parseInt(m[1], 10);
+                const b = parseInt(m[2], 10);
+                const c = parseInt(m[3], 10);
+                let y = null, mo = null, da = null;
+                if (a >= 2020 && a <= 2099 && b >= 1 && b <= 12 && c >= 1 && c <= 31) {
+                    y = a; mo = b; da = c;
+                } else if (c >= 2020 && c <= 2099) {
+                    y = c;
+                    if (a > 12 && b <= 12) { da = a; mo = b; }
+                    else if (b > 12 && a <= 12) { mo = a; da = b; }
+                    else { da = a; mo = b; } // CARA filenames default to DD-MM-YYYY
+                } else if (c >= 20 && c <= 99 && a >= 1 && a <= 31 && b >= 1 && b <= 31) {
+                    y = 2000 + c;
+                    if (a > 12 && b <= 12) { da = a; mo = b; }
+                    else if (b > 12 && a <= 12) { mo = a; da = b; }
+                    else { da = a; mo = b; } // CARA filenames default to DD-MM-YY
+                }
+                if (y && mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+                    let dt = new Date(y, mo - 1, da, 23, 59, 59, 999);
+                    if (!isNaN(dt.getTime()) && dt.getMonth() === mo - 1 && dt.getDate() === da) {
+                        if (dt.getTime() > limitTs && da <= 12 && mo <= 12 && da !== mo) {
+                            const sw = new Date(y, da - 1, mo, 23, 59, 59, 999);
+                            if (!isNaN(sw.getTime()) && sw.getTime() <= limitTs) dt = sw;
+                        }
+                        if (dt.getTime() <= limitTs && dt.getFullYear() >= 2020) {
+                            return dt.getTime();
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        function excelSerialToYMD(num) {
+            const utcDays = Math.floor(num - 25569);
+            const utcMs = utcDays * 86400000;
+            const date = new Date(utcMs);
+            if (isNaN(date.getTime())) return null;
+            return {
+                year: date.getUTCFullYear(),
+                month: date.getUTCMonth() + 1,
+                day: date.getUTCDate()
+            };
+        }
+
+        // Analyzes a date column to detect DMY vs MDY text order AND Excel-US corruption (mixed DMY text + swapped Excel serials)
+        function analyzeColumnDatePattern(list, dateKey = "Created Date") {
+            if (!Array.isArray(list) || list.length === 0) {
+                return { preferredOrder: "DMY", excelSerialSwapped: false };
+            }
+            let dmyVotes = 0;
+            let mdyVotes = 0;
+            let serialCount = 0;
+            let serialDayGt12 = 0;
+            const limit = Math.min(list.length, 10000);
+
+            for (let i = 0; i < limit; i++) {
+                const row = list[i];
+                if (!row) continue;
+                const val = typeof dateKey === 'function' ? dateKey(row) : row[dateKey];
+                if (val === null || val === undefined || val === "" || val === "N/A") continue;
+
+                if (typeof val === 'number' && val > 20000 && val < 99999) {
+                    const ymd = excelSerialToYMD(val);
+                    if (ymd) {
+                        serialCount++;
+                        if (ymd.day > 12) serialDayGt12++;
+                    }
+                    continue;
+                }
+
+                const dStr = String(val).trim().split(/[ T]/)[0];
+                const match = dStr.match(/^(\d{1,4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,4})$/);
+                if (!match) continue;
+                const p1 = parseInt(match[1], 10);
+                const p2 = parseInt(match[2], 10);
+                const p3 = parseInt(match[3], 10);
+                if (p3 > 1000) {
+                    if (p1 > 12 && p2 <= 12) dmyVotes++;
+                    else if (p2 > 12 && p1 <= 12) mdyVotes++;
+                }
+            }
+
+            const preferredOrder = mdyVotes > dmyVotes ? "MDY" : "DMY";
+            // Excel-US opening a DMY CSV leaves days > 12 as DMY text and converts days <= 12 into serials with month/day swapped (so serial day is always <= 12)
+            const excelSerialSwapped = (dmyVotes > 0 && serialCount > 0 && (serialDayGt12 / serialCount) < 0.05);
+
+            return { preferredOrder, excelSerialSwapped };
+        }
+
+        function detectDatasetDateOrder(list, dateKey = "Created Date") {
+            return analyzeColumnDatePattern(list, dateKey).preferredOrder;
+        }
+
+        function parseUniversalDate(d, preferredOrder = "DMY", maxValidTs = null, excelSerialSwapped = false) {
+            try {
+                if (d === null || d === undefined || d === "N/A" || d === "") return null;
+                const limitTs = maxValidTs !== null ? maxValidTs : getMaxValidTimestamp();
+
+                const enforceValidCap = (year, month, day) => {
+                    if (!year || month < 1 || month > 12 || day < 1 || day > 31) return null;
+                    let dt = new Date(year, month - 1, day, 0, 0, 0, 0);
+                    if (isNaN(dt.getTime()) || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+                        // Try swapping if calendar date was invalid (e.g. month 13 or Feb 30 -> swapped)
+                        if (day >= 1 && day <= 12 && month >= 1 && month <= 31) {
+                            const alt = new Date(year, day - 1, month, 0, 0, 0, 0);
+                            if (!isNaN(alt.getTime()) && alt.getMonth() === day - 1 && alt.getDate() === month && alt.getTime() <= limitTs) {
+                                return alt;
+                            }
+                        }
+                        return null;
+                    }
+
+                    // Strict future date guard (e.g., 12/02/2026 read as Dec 2 when today is Nov 27 -> auto-heal to Feb 12, 2026)
+                    if (dt.getTime() > limitTs) {
+                        if (day >= 1 && day <= 12 && month >= 1 && month <= 12 && day !== month) {
+                            const swapped = new Date(year, day - 1, month, 0, 0, 0, 0);
+                            if (!isNaN(swapped.getTime()) && swapped.getMonth() === day - 1 && swapped.getDate() === month && swapped.getTime() <= limitTs) {
+                                return swapped;
+                            }
+                        }
+                        // If still strictly in the future and cannot be swapped:
+                        // If only 1 day ahead (server timezone offset like UTC+8 vs EST), clamp strictly to the report/today cap date
+                        const diffDays = (dt.getTime() - limitTs) / 86400000;
+                        if (diffDays <= 1.5) {
+                            const capDt = new Date(limitTs);
+                            return new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate(), 0, 0, 0, 0);
+                        }
+                        // Far-future impossible date (e.g. Dec 15 when in Nov) -> strictly blocked
+                        return null;
+                    }
+                    return dt;
+                };
+
+                // Handle Excel serial numbers
+                if (typeof d === 'number' || (!isNaN(d) && String(d).trim() !== "" && Number(d) > 20000 && Number(d) < 99999)) {
+                    const num = Number(d);
+                    if (num > 20000 && num < 99999) {
+                        const ymd = excelSerialToYMD(num);
+                        if (!ymd) return null;
+                        if (excelSerialSwapped && ymd.day >= 1 && ymd.day <= 12 && ymd.month >= 1 && ymd.month <= 12) {
+                            // Un-swap Excel-US corruption on DMY files (original day was stored in month, original month in day)
+                            return enforceValidCap(ymd.year, ymd.day, ymd.month);
+                        }
+                        return enforceValidCap(ymd.year, ymd.month, ymd.day);
+                    }
+                }
+
+                // Strip any time portion (e.g. "13/01/2026 08:57:00" or "2026-01-13T08:57:00Z")
+                const rawStr = String(d).trim();
+                const dStr = rawStr.split(/[ T]/)[0];
+
+                const match = dStr.match(/^(\d{1,4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,4})$/);
+                if (match) {
+                    const p1 = parseInt(match[1], 10);
+                    const p2 = parseInt(match[2], 10);
+                    const p3 = parseInt(match[3], 10);
+                    let year, month, day;
+                    if (p1 > 1000) {
+                        // ISO YYYY-MM-DD
+                        year = p1; month = p2; day = p3;
+                    } else if (p3 > 1000) {
+                        year = p3;
+                        if (p1 > 12 && p2 <= 12) { day = p1; month = p2; }
+                        else if (p2 > 12 && p1 <= 12) { month = p1; day = p2; }
+                        else if (preferredOrder === "MDY") { month = p1; day = p2; }
+                        else { day = p1; month = p2; }
+                    } else {
+                        year = p3 + 2000;
+                        if (p1 > 12 && p2 <= 12) { day = p1; month = p2; }
+                        else if (p2 > 12 && p1 <= 12) { month = p1; day = p2; }
+                        else if (preferredOrder === "MDY") { month = p1; day = p2; }
+                        else { day = p1; month = p2; }
+                    }
+                    return enforceValidCap(year, month, day);
+                }
+
+                // Handle spelled-out English months (e.g., "Feb 12, 2026", "February 12, 2026", "12-Feb-2026", "12 February 2026")
+                const monthLookup = {
+                    jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
+                    may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+                    sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+                };
+                const cleanText = rawStr.replace(/\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?$/i, '').trim();
+                const mdyWord = cleanText.match(/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{2,4})$/);
+                if (mdyWord && monthLookup[mdyWord[1].toLowerCase()]) {
+                    const y = mdyWord[3].length === 2 ? 2000 + parseInt(mdyWord[3], 10) : parseInt(mdyWord[3], 10);
+                    return enforceValidCap(y, monthLookup[mdyWord[1].toLowerCase()], parseInt(mdyWord[2], 10));
+                }
+                const dmyWord = cleanText.match(/^(\d{1,2})[\s\-]+([A-Za-z]+)\.?[\s\-,]+(\d{2,4})$/);
+                if (dmyWord && monthLookup[dmyWord[2].toLowerCase()]) {
+                    const y = dmyWord[3].length === 2 ? 2000 + parseInt(dmyWord[3], 10) : parseInt(dmyWord[3], 10);
+                    return enforceValidCap(y, monthLookup[dmyWord[2].toLowerCase()], parseInt(dmyWord[1], 10));
+                }
+
+                const fallback = new Date(cleanText);
+                if (!isNaN(fallback.getTime())) {
+                    return enforceValidCap(fallback.getFullYear(), fallback.getMonth() + 1, fallback.getDate());
+                }
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Ensures Created Date <= Closed Date by auto-healing swapped Month/Day when needed
+        function reconcileDatePair(dCreated, dClosed, maxValidTs) {
+            if (dCreated && dClosed && dCreated.getTime() > dClosed.getTime()) {
+                const swapMD = (dt) => {
+                    const y = dt.getFullYear();
+                    const m = dt.getMonth() + 1;
+                    const day = dt.getDate();
+                    if (day >= 1 && day <= 12 && m >= 1 && m <= 12 && day !== m) {
+                        const s = new Date(y, day - 1, m, 0, 0, 0, 0);
+                        if (!isNaN(s.getTime()) && s.getMonth() === day - 1 && s.getDate() === m && s.getTime() <= maxValidTs) {
+                            return s;
+                        }
+                    }
+                    return null;
+                };
+                const swappedCreated = swapMD(dCreated);
+                const swappedClosed = swapMD(dClosed);
+
+                if (swappedCreated && swappedCreated.getTime() <= dClosed.getTime()) {
+                    dCreated = swappedCreated;
+                } else if (swappedClosed && dCreated.getTime() <= swappedClosed.getTime()) {
+                    dClosed = swappedClosed;
+                } else if (swappedCreated && swappedClosed && swappedCreated.getTime() <= swappedClosed.getTime()) {
+                    dCreated = swappedCreated;
+                    dClosed = swappedClosed;
+                }
+            }
+            return [dCreated, dClosed];
+        }
+
+        function formatDateValue(val, preferredOrder = "DMY", maxValidTs = null, excelSerialSwapped = false) {
+            if (val === null || val === undefined || val === "" || val === "N/A") return "N/A";
+            const d = parseUniversalDate(val, preferredOrder, maxValidTs, excelSerialSwapped);
+            if (d) return formatISODate(d);
+            return "N/A";
+        }
+
+        function getColumnStatus(status) {
+            const s = String(status || '').toLowerCase();
+            if (s.includes('new') || s === 'n/a' || s === 'open') return 'New';
+            if (s.includes('analysis') || s.includes('progress') || s.includes('revised')) return 'In Analysis';
+            if (s.includes('completed') || s.includes('closed') || s.includes('resolved') || s.includes('rejected') || s.includes('cancelled')) return 'Completed';
+            return 'New';
+        }
+
+        // Unpack either standard array-of-objects OR compact matrix { cols, rows }
+        function unpackPayload(raw) {
+            if (Array.isArray(raw)) return raw;
+            if (raw && Array.isArray(raw.cols) && Array.isArray(raw.rows)) {
+                const cols = raw.cols;
+                const rows = raw.rows;
+                const colLen = cols.length;
+                const rowLen = rows.length;
+                const out = new Array(rowLen);
+                for (let i = 0; i < rowLen; i++) {
+                    const r = rows[i];
+                    const obj = {};
+                    for (let c = 0; c < colLen; c++) {
+                        obj[cols[c]] = r[c];
+                    }
+                    out[i] = obj;
+                }
+                return out;
+            }
+            return null;
+        }
+
+        function normalizeTickets(rawPayload, overrideMaxTs = null) {
+            const rawList = unpackPayload(rawPayload);
+            if (!Array.isArray(rawList)) return [];
+            const now = Date.now();
+            const maxValidTs = overrideMaxTs !== null ? Math.min(overrideMaxTs, getMaxValidTimestamp()) : getMaxValidTimestamp();
+            const createdPattern = analyzeColumnDatePattern(rawList, "Created Date");
+            const closedPattern = analyzeColumnDatePattern(rawList, "Closed Date");
+            const len = rawList.length;
+            const out = new Array(len);
+
+            for (let i = 0; i < len; i++) {
+                const t = rawList[i];
+                let dObj = parseUniversalDate(t["Created Date"], createdPattern.preferredOrder, maxValidTs, createdPattern.excelSerialSwapped);
+                let dClosed = (t["Closed Date"] && t["Closed Date"] !== "N/A")
+                    ? parseUniversalDate(t["Closed Date"], closedPattern.preferredOrder, maxValidTs, closedPattern.excelSerialSwapped)
+                    : null;
+
+                [dObj, dClosed] = reconcileDatePair(dObj, dClosed, maxValidTs);
+
+                const refRaw = t.Reference !== undefined && t.Reference !== null && t.Reference !== "" ? String(t.Reference) : "N/A";
+
+                const custRaw = t["Customer Name"];
+                const customer = custRaw && String(custRaw).trim() !== "N/A" ? String(custRaw).trim() : "Unknown Customer";
+
+                const typeRaw = t["Billing Enquiry Type"];
+                const enquiryType = typeRaw && String(typeRaw).trim() !== "N/A" ? String(typeRaw).trim() : "Not Specified";
+
+                const subTypeRaw = t["Billing Enquiry Sub-Type"];
+                const enquirySubType = subTypeRaw && String(subTypeRaw).trim() !== "N/A" ? String(subTypeRaw).trim() : "No Sub-type";
+
+                const creatorRaw = t["Creator"];
+                const creator = creatorRaw && String(creatorRaw).trim() !== "N/A" ? String(creatorRaw).trim() : "System / Unknown";
+
+                const rcRaw = t["Root Cause"];
+                const rootCause = rcRaw && String(rcRaw).trim() !== "N/A" ? String(rcRaw).trim() : "Not Classified";
+
+                const regRaw = t["Sales Region"];
+                const region = regRaw && String(regRaw).trim() !== "N/A" ? String(regRaw).trim() : "N/A";
+
+                const amtRaw = t["Disputed Amount"] !== undefined ? t["Disputed Amount"] : t["Amount"];
+                const amount = typeof amtRaw === 'number'
+                    ? amtRaw
+                    : (parseFloat(String(amtRaw || 0).replace(/[^0-9.-]+/g, "")) || 0);
+
+                const _ts = dObj ? dObj.getTime() : 0;
+                const _dateFmt = dObj ? formatUSDate(dObj) : "N/A";
+                const _dateLong = dObj ? formatUSLongDate(dObj) : "N/A";
+                const _dateUsNum = dObj ? formatUSNumericDate(dObj) : "N/A";
+                const _dateIso = dObj ? formatISODate(dObj) : "N/A";
+                const _closedFmt = dClosed ? formatUSLongDate(dClosed) : "N/A";
+                const _year = dObj ? String(dObj.getFullYear()) : null;
+                const _month = dObj ? monthNames[dObj.getMonth()] : null;
+
+                let _aging = null;
+                if (_ts > 0) {
+                    const endTs = dClosed ? dClosed.getTime() : now;
+                    _aging = Math.ceil(Math.abs(endTs - _ts) / 86400000);
+                }
+
+                const _refNum = parseInt(refRaw.replace(/\D/g, ''), 10) || 0;
+                const _colStatus = getColumnStatus(t.Status);
+
+                const _searchBlob = (
+                    refRaw + ' | ' +
+                    (custRaw || '') + ' | ' +
+                    (typeRaw || '') + ' | ' +
+                    (subTypeRaw || '') + ' | ' +
+                    (creatorRaw || '') + ' | ' +
+                    rootCause + ' | ' +
+                    _dateFmt + ' | ' +
+                    _dateLong + ' | ' +
+                    _dateUsNum + ' | ' +
+                    _dateIso + ' | ' +
+                    (t.IC01 || '') + ' | ' +
+                    (t["Order Number"] || '') + ' | ' +
+                    (t["Related Credit Request Ref. No."] || '')
+                ).toLowerCase();
+
+                out[i] = {
+                    ...t,
+                    "Created Date": _dateLong,
+                    "Closed Date": _closedFmt,
+                    "Reference": refRaw,
+                    "Sales Region": region,
+                    "Disputed Amount": amount,
+                    "Root Cause": rootCause,
+                    _cleanCustomer: customer,
+                    _cleanType: enquiryType,
+                    _cleanSubType: enquirySubType,
+                    _cleanCreator: creator,
+                    _ts,
+                    _dateFmt,
+                    _dateLong,
+                    _year,
+                    _month,
+                    _aging,
+                    _refNum,
+                    _colStatus,
+                    _searchBlob
+                };
+            }
+            return out;
+        }
+
+        // Background Web Worker processor (with automatic safe fallback for strict file:// policies)
+        function parseAndNormalizeAsync(jsonText) {
+            return new Promise((resolve, reject) => {
+                try {
+                    const workerCode = `
+                        const monthNames = ${JSON.stringify(monthNames)};
+                        const fullMonthNames = ${JSON.stringify(fullMonthNames)};
+                        const pad2 = ${pad2.toString()};
+                        const formatUSDate = ${formatUSDate.toString()};
+                        const formatUSLongDate = ${formatUSLongDate.toString()};
+                        const formatUSNumericDate = ${formatUSNumericDate.toString()};
+                        const formatISODate = ${formatISODate.toString()};
+                        const getMaxValidTimestamp = ${getMaxValidTimestamp.toString()};
+                        const excelSerialToYMD = ${excelSerialToYMD.toString()};
+                        const analyzeColumnDatePattern = ${analyzeColumnDatePattern.toString()};
+                        const detectDatasetDateOrder = ${detectDatasetDateOrder.toString()};
+                        const parseUniversalDate = ${parseUniversalDate.toString()};
+                        const reconcileDatePair = ${reconcileDatePair.toString()};
+                        const formatDateValue = ${formatDateValue.toString()};
+                        const getColumnStatus = ${getColumnStatus.toString()};
+                        const unpackPayload = ${unpackPayload.toString()};
+                        const normalizeTickets = ${normalizeTickets.toString()};
+                        self.onmessage = function(e) {
+                            try {
+                                const parsed = JSON.parse(e.data);
+                                const rawList = unpackPayload(parsed);
+                                if (!Array.isArray(rawList)) {
+                                    self.postMessage({ error: 'Invalid format received' });
+                                    return;
+                                }
+                                const normalized = normalizeTickets(rawList);
+                                self.postMessage({ rawList, normalized });
+                            } catch (err) {
+                                self.postMessage({ error: err.message || 'Parse error' });
+                            }
+                        };
+                    `;
+                    const blob = new Blob([workerCode], { type: 'application/javascript' });
+                    const workerUrl = URL.createObjectURL(blob);
+                    const worker = new Worker(workerUrl);
+
+                    worker.onmessage = (e) => {
+                        URL.revokeObjectURL(workerUrl);
+                        worker.terminate();
+                        if (e.data.error) reject(new Error(e.data.error));
+                        else resolve(e.data);
+                    };
+                    worker.onerror = () => {
+                        URL.revokeObjectURL(workerUrl);
+                        worker.terminate();
+                        // Fallback to main thread if worker fails
+                        try {
+                            const parsed = JSON.parse(jsonText);
+                            const rawList = unpackPayload(parsed);
+                            if (!Array.isArray(rawList)) return reject(new Error('Invalid format received'));
+                            resolve({ rawList, normalized: normalizeTickets(rawList) });
+                        } catch (err) {
+                            reject(err);
+                        }
+                    };
+                    worker.postMessage(jsonText);
+                } catch (e) {
+                    // Fallback if Blob Worker is blocked by browser security policy
+                    try {
+                        const parsed = JSON.parse(jsonText);
+                        const rawList = unpackPayload(parsed);
+                        if (!Array.isArray(rawList)) return reject(new Error('Invalid format received'));
+                        resolve({ rawList, normalized: normalizeTickets(rawList) });
+                    } catch (err) {
+                        reject(err);
+                    }
+                }
+            });
+        }
+
+        function useDebouncedValue(value, delay = 150) {
+            const [debounced, setDebounced] = useState(value);
+            useEffect(() => {
+                const timer = setTimeout(() => setDebounced(value), delay);
+                return () => clearTimeout(timer);
+            }, [value, delay]);
+            return debounced;
+        }
+
+        // SVG Icons
+        const Icon = memo(({ path, className = "w-4 h-4" }) =>
+            h('svg', {
+                xmlns: "http://www.w3.org/2000/svg",
+                width: "24",
+                height: "24",
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                strokeWidth: "2",
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                className,
+                dangerouslySetInnerHTML: { __html: path }
+            })
+        );
+
+        const FileSpreadsheet = (p) => h(Icon, { ...p, path: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M8 13h2"></path><path d="M8 17h2"></path><path d="M14 13h2"></path><path d="M14 17h2"></path>' });
+        const ChevronDown = (p) => h(Icon, { ...p, path: '<polyline points="6 9 12 15 18 9"></polyline>' });
+        const ChevronRight = (p) => h(Icon, { ...p, path: '<polyline points="9 18 15 12 9 6"></polyline>' });
+        const ChevronLeft = (p) => h(Icon, { ...p, path: '<polyline points="15 18 9 12 15 6"></polyline>' });
+        const PieChart = (p) => h(Icon, { ...p, path: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path>' });
+        const ListIcon = (p) => h(Icon, { ...p, path: '<line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>' });
+        const Users = (p) => h(Icon, { ...p, path: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>' });
+        const User = (p) => h(Icon, { ...p, path: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>' });
+        const Search = (p) => h(Icon, { ...p, path: '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>' });
+        const Filter = (p) => h(Icon, { ...p, path: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>' });
+        const Layers = (p) => h(Icon, { ...p, path: '<polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 12 12 17 22 12"></polyline><polyline points="2 17 12 22 22 17"></polyline>' });
+        const BarChart2 = (p) => h(Icon, { ...p, path: '<line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>' });
+        const Calendar = (p) => h(Icon, { ...p, path: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>' });
+        const Clock = (p) => h(Icon, { ...p, path: '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>' });
+        const Cloud = (p) => h(Icon, { ...p, path: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>' });
+        const ExternalLink = (p) => h(Icon, { ...p, path: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line>' });
+        const Trello = (p) => h(Icon, { ...p, path: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><rect x="7" y="7" width="3" height="9"></rect><rect x="14" y="7" width="3" height="5"></rect>' });
+        const Globe = (p) => h(Icon, { ...p, path: '<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>' });
+
+        // FlipCard Component
+        const FlipCard = memo(({ title, data, activeTab, handleDrillDown }) => {
+            let subLabel = "Associated Types";
+            if (activeTab === 'categories') subLabel = "Associated Sub-types";
+            if (activeTab === 'subtypes') subLabel = "Related Enquiry Types";
+
+            const items = useMemo(() => {
+                const sourceObj = activeTab === 'categories' ? data.subTypes : data.types;
+                return Object.entries(sourceObj || {}).sort((a, b) => b[1] - a[1]);
+            }, [data, activeTab]);
+
+            const totalCount = data.count || 1;
+
+            return h('div', { className: "flip-card group cursor-pointer" },
+                h('div', { className: "flip-card-inner shadow-sm group-hover:shadow-md" },
+                    h('div', { className: "flip-card-front p-5 group-hover:border-[#FF7900]/50" },
+                        h('div', { className: "flex justify-between items-start mb-4 pb-3 border-b border-gray-800 shrink-0" },
+                            h('h3', {
+                                onClick: (e) => { e.stopPropagation(); handleDrillDown(activeTab, title); },
+                                className: "text-[#FF7900] font-medium text-lg pr-4 line-clamp-2 hover:underline cursor-pointer",
+                                title: `View all tickets for ${title}`
+                            }, title),
+                            h('span', { className: "bg-[#FF7900]/20 text-[#FF7900] border border-[#FF7900]/30 text-xs font-bold px-2.5 py-1 rounded shrink-0" },
+                                `${data.count} ${data.count === 1 ? 'ticket' : 'tickets'}`
+                            )
+                        ),
+                        h('div', { className: "flex-1 overflow-y-auto pr-2 hide-scroll" },
+                            h('h4', { className: "text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-3" }, subLabel),
+                            h('ul', { className: "space-y-2" },
+                                items.map(([itemName, count]) =>
+                                    h('li', {
+                                        key: itemName,
+                                        onClick: (e) => { e.stopPropagation(); handleDrillDown(activeTab, title, itemName); },
+                                        className: "flex justify-between items-center text-sm border-l-2 border-[#2A2E35] pl-2 hover:border-[#FF7900] transition-colors group/item cursor-pointer hover:bg-[#2A2E35]/50 py-0.5",
+                                        title: `View tickets for ${itemName}`
+                                    },
+                                        h('span', { className: "text-gray-300 truncate pr-2 group-hover/item:text-white", title: itemName }, itemName),
+                                        h('span', { className: "text-gray-400 bg-[#2A2E35] px-2 py-0.5 rounded text-xs min-w-[1.5rem] text-center" }, count)
+                                    )
+                                )
+                            )
+                        ),
+                        h('div', { className: "text-center pt-3 mt-2 border-t border-gray-800/50 text-[10px] text-gray-500/70 italic flex items-center justify-center gap-1 shrink-0" },
+                            h(BarChart2, { className: "w-3 h-3" }), " Hover card to view percentages"
+                        )
+                    ),
+                    h('div', { className: "flip-card-back p-5 group-hover:border-[#3B82F6]/50" },
+                        h('div', { className: "flex justify-between items-center mb-4 pb-3 border-b border-gray-800 shrink-0" },
+                            h('h3', { className: "text-[#3B82F6] font-medium text-lg pr-4 line-clamp-2" }, title)
+                        ),
+                        h('div', { className: "flex-1 overflow-y-auto pr-2 hide-scroll" },
+                            h('h4', { className: "text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-3" }, `${subLabel} - Percentages`),
+                            h('div', { className: "space-y-3" },
+                                items.length === 0 && h('div', { className: "text-gray-500 text-sm py-2" }, "No data available."),
+                                items.map(([itemName, count]) => {
+                                    const percent = (count / totalCount) * 100;
+                                    return h('div', {
+                                        key: itemName,
+                                        onClick: (e) => { e.stopPropagation(); handleDrillDown(activeTab, title, itemName); },
+                                        className: "flex flex-col group/item cursor-pointer",
+                                        title: itemName
+                                    },
+                                        h('div', { className: "flex justify-between items-center mb-1" },
+                                            h('span', { className: "text-gray-300 truncate pr-2 group-hover/item:text-white text-xs" }, itemName),
+                                            h('span', { className: "text-gray-400 text-[10px] font-mono" }, `${percent.toFixed(1)}%`)
+                                        ),
+                                        h('div', { className: "w-full bg-[#2A2E35] rounded-sm h-1.5 overflow-hidden" },
+                                            h('div', { className: "bg-[#3B82F6] h-1.5 rounded-sm", style: { width: `${percent}%` } })
+                                        )
+                                    );
+                                })
+                            )
+                        ),
+                        h('div', { className: "text-center pt-3 mt-2 border-t border-gray-800/50 text-[10px] text-gray-500/70 italic flex items-center justify-center gap-1 shrink-0" },
+                            h(ListIcon, { className: "w-3 h-3" }), " Move mouse away to return"
+                        )
+                    )
+                )
+            );
+        });
+
+        // Interactive Pie Chart Component
+        const InteractivePieChart = memo(({ data, baseTickets, chartType }) => {
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+            const [selectedIssue, setSelectedIssue] = useState(null);
+
+            useEffect(() => { setSelectedIssue(null); }, [chartType]);
+
+            useEffect(() => {
+                if (!chartRef.current || !data || data.length === 0 || !window.Chart) return;
+
+                const labels = data.map(d => d[0]);
+                const counts = data.map(d => d[1].count || d[1]);
+                const colors = labels.map((_, i) => BASE_COLORS[i % BASE_COLORS.length]);
+
+                if (chartInstance.current) chartInstance.current.destroy();
+
+                const ctx = chartRef.current.getContext('2d');
+                chartInstance.current = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: counts,
+                            backgroundColor: colors,
+                            borderColor: '#1F2228',
+                            borderWidth: 2,
+                            hoverOffset: 15
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 350 },
+                        onClick: (event, elements, chart) => {
+                            if (elements && elements.length > 0) {
+                                setSelectedIssue(chart.data.labels[elements[0].index]);
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                onClick: (e, legendItem) => setSelectedIssue(legendItem.text),
+                                labels: {
+                                    color: '#D1D5DB',
+                                    font: { size: 13, family: 'system-ui' },
+                                    padding: 16,
+                                    usePointStyle: true,
+                                    pointStyle: 'rectRounded'
+                                },
+                                onHover: (e) => { e.native.target.style.cursor = 'pointer'; },
+                                onLeave: (e) => { e.native.target.style.cursor = 'default'; }
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(22, 24, 29, 0.95)',
+                                titleColor: '#fff',
+                                bodyColor: '#ccc',
+                                borderColor: '#374151',
+                                borderWidth: 1,
+                                padding: 12,
+                                cornerRadius: 6,
+                                callbacks: {
+                                    label: function(context) {
+                                        const value = context.raw;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const pct = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0';
+                                        return `${context.label || ''}: ${value} tickets (${pct}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        onHover: (event, elements) => {
+                            event.native.target.style.cursor = elements && elements.length ? 'pointer' : 'default';
+                        },
+                        layout: { padding: { left: 45, right: 45, top: 35, bottom: 35 } }
+                    },
+                    plugins: [{
+                        id: 'pie-lines',
+                        afterDraw: (chart) => {
+                            const c = chart.ctx;
+                            const meta = chart.getDatasetMeta(0);
+                            const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            if (!total) return;
+
+                            meta.data.forEach((arc, i) => {
+                                const dataVal = chart.data.datasets[0].data[i];
+                                const percentage = (dataVal / total) * 100;
+                                if (percentage >= 1.5) {
+                                    const centerPoint = arc.tooltipPosition();
+                                    const angle = Math.atan2(centerPoint.y - arc.y, centerPoint.x - arc.x);
+                                    const radius = arc.outerRadius;
+                                    const edgeX = arc.x + Math.cos(angle) * radius;
+                                    const edgeY = arc.y + Math.sin(angle) * radius;
+                                    const endX = arc.x + Math.cos(angle) * (radius + 20);
+                                    const endY = arc.y + Math.sin(angle) * (radius + 20);
+                                    const isRight = Math.cos(angle) > 0;
+                                    const finalX = isRight ? endX + 15 : endX - 15;
+
+                                    c.save();
+                                    c.beginPath();
+                                    c.moveTo(edgeX, edgeY);
+                                    c.lineTo(endX, endY);
+                                    c.lineTo(finalX, endY);
+                                    c.strokeStyle = chart.data.datasets[0].backgroundColor[i] + '80';
+                                    c.lineWidth = 1.5;
+                                    c.stroke();
+
+                                    c.fillStyle = '#D1D5DB';
+                                    c.font = '600 12px system-ui';
+                                    c.textAlign = isRight ? 'left' : 'right';
+                                    c.textBaseline = 'middle';
+                                    c.fillText(percentage.toFixed(1) + '%', finalX + (isRight ? 5 : -5), endY);
+                                    c.restore();
+                                }
+                            });
+                        }
+                    }]
+                });
+
+                return () => {
+                    if (chartInstance.current) chartInstance.current.destroy();
+                };
+            }, [data]);
+
+            useEffect(() => {
+                if (chartInstance.current && chartInstance.current.data.datasets.length > 0) {
+                    const chart = chartInstance.current;
+                    chart.data.datasets[0].offset = chart.data.labels.map(l => l === selectedIssue ? 25 : 0);
+                    chart.update();
+                }
+            }, [selectedIssue]);
+
+            const drillDownDetails = useMemo(() => {
+                if (!selectedIssue) return null;
+                const issueData = data.find(d => d[0] === selectedIssue);
+                const issueCount = issueData ? (issueData[1].count || issueData[1]) : 0;
+                const totalCount = data.reduce((a, b) => a + (b[1].count || b[1]), 0);
+                const issuePercent = totalCount > 0 ? ((issueCount / totalCount) * 100).toFixed(1) : 0;
+
+                const companies = {};
+                const fieldKey = chartType === 'subtypes' ? '_cleanSubType' : '_cleanType';
+                for (let i = 0; i < baseTickets.length; i++) {
+                    const t = baseTickets[i];
+                    if (t[fieldKey] === selectedIssue) {
+                        const cust = t._cleanCustomer;
+                        companies[cust] = (companies[cust] || 0) + 1;
+                    }
+                }
+                const topCompanies = Object.entries(companies).sort((a, b) => b[1] - a[1]).slice(0, 10);
+                const maxVal = topCompanies.length > 0 ? Math.max(...topCompanies.map(d => d[1])) : 1;
+                return { issueCount, issuePercent, topCompanies, maxVal };
+            }, [selectedIssue, data, baseTickets, chartType]);
+
+            return h('div', { className: "bg-[#1F2228] p-6 rounded border border-gray-800 shadow-sm mt-2 mb-6" },
+                h('h3', { className: "text-white font-medium text-lg mb-6 pb-3 border-b border-gray-800 flex items-center justify-between" },
+                    chartType === 'subtypes' ? 'Sub-Type Distribution' : 'Request Type Distribution',
+                    h('span', { className: "text-xs text-gray-500 font-normal px-2 py-1 bg-[#16181D] rounded border border-gray-700" }, "Interactive Chart (Click slice for details)")
+                ),
+                h('div', { className: "h-[450px] w-full flex justify-center items-center" },
+                    data.length > 0
+                        ? h('canvas', { ref: chartRef })
+                        : h('div', { className: "text-gray-500" }, "No data available")
+                ),
+                drillDownDetails && h('div', { className: "mt-8 pt-6 border-t border-gray-800" },
+                    h('div', { className: "flex justify-between items-start mb-6" },
+                        h('div', null,
+                            h('h4', { className: "text-xl font-semibold text-[#FF7900]" }, selectedIssue),
+                            h('div', { className: "flex flex-wrap items-center gap-4 mt-2" },
+                                h('span', { className: "text-gray-400 text-sm" }, "Open Requests: ",
+                                    h('span', { className: "text-white font-mono font-medium bg-[#2A2E35] px-2 py-0.5 rounded ml-1" }, drillDownDetails.issueCount)
+                                ),
+                                h('span', { className: "text-gray-400 text-sm" }, "Impact: ",
+                                    h('span', { className: "text-white font-mono font-medium bg-[#2A2E35] px-2 py-0.5 rounded ml-1" }, `${drillDownDetails.issuePercent}%`)
+                                )
+                            )
+                        ),
+                        h('button', {
+                            onClick: () => setSelectedIssue(null),
+                            className: "text-xs bg-[#16181D] hover:bg-[#2A2E35] border border-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded transition-colors shadow-sm"
+                        }, "Close Details")
+                    ),
+                    h('h5', { className: "text-sm font-medium text-gray-300 mb-4" }, "Top 10 Companies Affected"),
+                    h('div', { className: "grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3" },
+                        drillDownDetails.topCompanies.length === 0
+                            ? h('div', { className: "text-gray-500 text-sm py-2" }, "No company data available for this issue.")
+                            : drillDownDetails.topCompanies.map((c, i) =>
+                                h('div', { key: i, className: "flex items-center text-sm group" },
+                                    h('div', { className: "w-1/2 truncate pr-3 text-gray-400 group-hover:text-white transition-colors", title: c[0] }, c[0]),
+                                    h('div', { className: "w-1/2 flex items-center" },
+                                        h('div', { className: "h-4 bg-[#3B82F6]/80 rounded-sm group-hover:bg-[#3B82F6] transition-all", style: { width: `${Math.max(2, (c[1] / drillDownDetails.maxVal) * 100)}%` } }),
+                                        h('span', { className: "ml-3 text-gray-400 text-xs font-mono" }, c[1])
+                                    )
+                                )
+                            )
+                    )
+                )
+            );
+        });
+
+        // Analytics SimpleBarChart Component
+        const SimpleBarChart = memo(({ data, title, maxItems = 10 }) => {
+            const [viewType, setViewType] = useState('columns');
+            const topData = useMemo(() => data.slice(0, maxItems), [data, maxItems]);
+            const maxVal = useMemo(() => Math.max(...topData.map(d => d[1].count || d[1] || 0), 1), [topData]);
+            const totalVal = useMemo(() => topData.reduce((acc, d) => acc + (d[1].count || d[1] || 0), 0), [topData]);
+
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+
+            useEffect(() => {
+                if (viewType === 'pie' && chartRef.current && topData.length > 0 && window.Chart) {
+                    if (chartInstance.current) chartInstance.current.destroy();
+
+                    const labels = topData.map(d => d[0]);
+                    const counts = topData.map(d => d[1].count || d[1]);
+                    const bgColors = labels.map((_, i) => BASE_COLORS[i % BASE_COLORS.length]);
+
+                    const ctx = chartRef.current.getContext('2d');
+                    chartInstance.current = new Chart(ctx, {
+                        type: 'pie',
+                        data: {
+                            labels,
+                            datasets: [{
+                                data: counts,
+                                backgroundColor: bgColors,
+                                borderColor: '#1F2228',
+                                borderWidth: 2,
+                                hoverOffset: 5
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 300 },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(22, 24, 29, 0.95)',
+                                    titleColor: '#fff',
+                                    bodyColor: '#ccc',
+                                    borderColor: '#374151',
+                                    borderWidth: 1,
+                                    callbacks: {
+                                        label: function(context) {
+                                            const val = context.raw;
+                                            const perc = totalVal > 0 ? ((val / totalVal) * 100).toFixed(1) : '0.0';
+                                            return ` ${context.label}: ${val} (${perc}%)`;
+                                        }
+                                    }
+                                }
+                            },
+                            layout: { padding: { left: 48, right: 48, top: 28, bottom: 28 } }
+                        },
+                        plugins: [{
+                            id: 'pie-lines-mini',
+                            afterDraw: (chart) => {
+                                const c = chart.ctx;
+                                const meta = chart.getDatasetMeta(0);
+                                meta.data.forEach((arc, i) => {
+                                    const dataVal = chart.data.datasets[0].data[i];
+                                    const percentage = totalVal > 0 ? ((dataVal / totalVal) * 100) : 0;
+                                    if (percentage >= 2.5) {
+                                        const centerPoint = arc.tooltipPosition();
+                                        const angle = Math.atan2(centerPoint.y - arc.y, centerPoint.x - arc.x);
+                                        const radius = arc.outerRadius;
+                                        const edgeX = arc.x + Math.cos(angle) * radius;
+                                        const edgeY = arc.y + Math.sin(angle) * radius;
+                                        const endX = arc.x + Math.cos(angle) * (radius + 9);
+                                        const endY = arc.y + Math.sin(angle) * (radius + 9);
+                                        const isRight = Math.cos(angle) > 0;
+                                        const finalX = isRight ? endX + 6 : endX - 6;
+
+                                        c.save();
+                                        c.beginPath();
+                                        c.moveTo(edgeX, edgeY);
+                                        c.lineTo(endX, endY);
+                                        c.lineTo(finalX, endY);
+                                        c.strokeStyle = chart.data.datasets[0].backgroundColor[i] + '99';
+                                        c.lineWidth = 1.5;
+                                        c.stroke();
+
+                                        c.fillStyle = '#D1D5DB';
+                                        c.font = '600 10px system-ui';
+                                        c.textAlign = isRight ? 'left' : 'right';
+                                        c.textBaseline = 'middle';
+                                        c.fillText(percentage.toFixed(1) + '%', finalX + (isRight ? 3 : -3), endY);
+                                        c.restore();
+                                    }
+                                });
+                            }
+                        }]
+                    });
+                }
+                return () => {
+                    if (chartInstance.current) {
+                        chartInstance.current.destroy();
+                        chartInstance.current = null;
+                    }
+                };
+            }, [viewType, topData, totalVal]);
+
+            return h('div', { className: "bg-[#1F2228] p-5 rounded border border-gray-800 flex flex-col shadow-sm" },
+                h('div', { className: "flex justify-between items-center mb-4 pb-3 border-b border-gray-800" },
+                    h('h3', { className: "text-white font-medium text-lg" }, title),
+                    h('div', { className: "flex bg-[#16181D] rounded-full p-0.5 border border-gray-700 shadow-inner" },
+                        h('button', {
+                            onClick: () => setViewType('columns'),
+                            className: `px-3 py-1 text-xs font-medium rounded-full transition-all ${viewType === 'columns' ? 'bg-[#FF7900] text-white shadow' : 'text-gray-400 hover:text-white'}`
+                        }, "Columns"),
+                        h('button', {
+                            onClick: () => setViewType('pie'),
+                            className: `px-3 py-1 text-xs font-medium rounded-full transition-all ${viewType === 'pie' ? 'bg-[#FF7900] text-white shadow' : 'text-gray-400 hover:text-white'}`
+                        }, "Pie")
+                    )
+                ),
+                h('div', { className: "flex-1 space-y-3 relative h-[250px]" },
+                    topData.length === 0 && h('div', { className: "text-gray-500 text-sm py-4" }, "No data to display."),
+                    viewType === 'columns' && h('div', { className: "space-y-3 h-full overflow-y-auto pr-2 hide-scroll" },
+                        topData.map((item, idx) => {
+                            const label = item[0];
+                            const count = item[1].count || item[1];
+                            const percent = (count / maxVal) * 100;
+                            return h('div', { key: idx, className: "flex items-center text-sm group" },
+                                h('div', { className: "w-1/3 truncate pr-3 text-gray-300 group-hover:text-white transition-colors", title: label }, label),
+                                h('div', { className: "w-2/3 flex items-center" },
+                                    h('div', { className: "h-5 bg-[#FF7900]/90 rounded-sm bar-chart group-hover:bg-[#FF7900]", style: { width: `${Math.max(1, percent)}%` } }),
+                                    h('span', { className: "ml-3 text-gray-400 text-xs font-mono" }, count)
+                                )
+                            );
+                        })
+                    ),
+                    viewType === 'pie' && topData.length > 0 && h('div', { className: "flex items-center h-full w-full gap-2" },
+                        h('div', { className: "w-[55%] h-full relative flex items-center justify-center" },
+                            h('canvas', { ref: chartRef })
+                        ),
+                        h('div', { className: "w-[45%] h-full overflow-y-auto space-y-1.5 pr-1 hide-scroll flex flex-col justify-center" },
+                            topData.map((item, idx) => {
+                                const label = item[0];
+                                const count = item[1].count || item[1];
+                                return h('div', { key: idx, className: "flex items-center justify-between text-xs group hover:bg-[#2A2E35] p-1.5 rounded transition-colors cursor-default" },
+                                    h('div', { className: "flex items-center gap-2 truncate pr-2 w-[75%]" },
+                                        h('div', { className: "w-2.5 h-2.5 rounded-sm shrink-0 shadow-sm", style: { backgroundColor: BASE_COLORS[idx % BASE_COLORS.length] } }),
+                                        h('span', { className: "text-gray-300 truncate group-hover:text-white", title: label }, label)
+                                    ),
+                                    h('div', { className: "flex items-center justify-end w-[25%] text-right" },
+                                        h('span', { className: "text-gray-400 font-mono" }, count)
+                                    )
+                                );
+                            })
+                        )
+                    )
+                )
+            );
+        });
+
+        // Optimized O(N) Risk Heatmap
+        const RiskHeatmap = memo(({ baseTickets, customerData, subCategoryData }) => {
+            const { customers, issues, matrix, maxCount } = useMemo(() => {
+                const custList = customerData.slice(0, 8).map(d => d[0]);
+                const issueList = subCategoryData.slice(0, 7).map(d => d[0]);
+                const custSet = new Set(custList);
+                const issueSet = new Set(issueList);
+
+                const countsMap = new Map();
+                for (let i = 0; i < baseTickets.length; i++) {
+                    const t = baseTickets[i];
+                    if (custSet.has(t._cleanCustomer) && issueSet.has(t._cleanSubType)) {
+                        const key = t._cleanCustomer + '||' + t._cleanSubType;
+                        countsMap.set(key, (countsMap.get(key) || 0) + 1);
+                    }
+                }
+
+                let maxVal = 1;
+                const mat = custList.map(c =>
+                    issueList.map(iss => {
+                        const v = countsMap.get(c + '||' + iss) || 0;
+                        if (v > maxVal) maxVal = v;
+                        return v;
+                    })
+                );
+                return { customers: custList, issues: issueList, matrix: mat, maxCount: maxVal };
+            }, [baseTickets, customerData, subCategoryData]);
+
+            return h('div', { className: "bg-[#1F2228] p-5 rounded border border-gray-800 shadow-sm overflow-auto lg:col-span-2" },
+                h('h3', { className: "text-white font-medium text-lg mb-4 pb-3 border-b border-gray-800 flex justify-between items-center" },
+                    "Risk Matrix (Heatmap)",
+                    h('span', { className: "text-xs text-gray-400 font-normal" }, "Top Customers vs Top Enquiry Sub-Types")
+                ),
+                h('table', { className: "w-full text-sm text-left" },
+                    h('thead', null,
+                        h('tr', null,
+                            h('th', { className: "p-2 text-gray-500 font-semibold bg-[#16181D]" }, "Customer / Issue"),
+                            issues.map(i => h('th', { key: i, className: "p-2 text-xs text-gray-400 font-normal border-b border-gray-800 truncate max-w-[100px]", title: i }, i))
+                        )
+                    ),
+                    h('tbody', null,
+                        customers.map((c, cIdx) =>
+                            h('tr', { key: c, className: "border-b border-gray-800/50 hover:bg-[#2A2E35] transition-colors" },
+                                h('td', { className: "p-2 font-medium text-gray-300 max-w-[150px] truncate border-r border-gray-800", title: c }, c),
+                                issues.map((iss, iIdx) => {
+                                    const val = matrix[cIdx][iIdx];
+                                    const intensity = val / maxCount;
+                                    const bg = val > 0 ? `rgba(255, 121, 0, ${Math.max(0.15, intensity)})` : 'transparent';
+                                    return h('td', { key: iss, className: "p-2 text-center border-r border-gray-800/30", style: { backgroundColor: bg } },
+                                        h('span', { className: val > 0 ? (intensity > 0.5 ? 'text-[#16181D] font-bold' : 'text-white font-bold') : 'text-gray-700/50' }, val)
+                                    );
+                                })
+                            )
+                        )
+                    )
+                )
+            );
+        });
+
+        function App() {
+            const [tickets, setTickets] = useState([]);
+            const [isLoadingLive, setIsLoadingLive] = useState(false);
+            const [syncStatus, setSyncStatus] = useState('Iniciando conexão...');
+
+            const [webAppUrl, setWebAppUrl] = useState(() => localStorage.getItem(URL_STORAGE_KEY) || DEFAULT_URL);
+            const [isUrlConfigured, setIsUrlConfigured] = useState(true);
+
+            const [expandedRows, setExpandedRows] = useState(() => new Set());
+            const [activeTab, setActiveTab] = useState('list');
+            const fileInputRef = useRef(null);
+
+            const [selectedYear, setSelectedYear] = useState('All');
+            const [selectedMonth, setSelectedMonth] = useState('All');
+            const [regionFilter, setRegionFilter] = useState('All');
+
+            const [globalSearch, setGlobalSearch] = useState('');
+            const [customerSearch, setCustomerSearch] = useState('');
+            const [creatorSearch, setCreatorSearch] = useState('');
+            const [enquiryFilter, setEnquiryFilter] = useState('');
+            const [rootCauseFilter, setRootCauseFilter] = useState('');
+            const [subTypeSearch, setSubTypeSearch] = useState('');
+
+            const debouncedGlobalSearch = useDebouncedValue(globalSearch, 150);
+            const debouncedCustomerSearch = useDebouncedValue(customerSearch, 150);
+            const debouncedCreatorSearch = useDebouncedValue(creatorSearch, 150);
+            const debouncedSubTypeSearch = useDebouncedValue(subTypeSearch, 150);
+
+            const [listPage, setListPage] = useState(1);
+            const [cardPage, setCardPage] = useState(1);
+            const [drillDown, setDrillDown] = useState(null);
+
+            const fetchLiveSheetsData = useCallback(async (url, hasCache = false, bootFetch = null) => {
+                const t0 = bootFetch ? bootFetch.startedAt : performance.now();
+                let elapsedTimer = null;
+                let receivedBytes = 0;
+
+                const updateProgressLabel = () => {
+                    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+                    const mbStr = receivedBytes > 0 ? ` • ${(receivedBytes / 1048576).toFixed(2)} MB` : '';
+                    setSyncStatus(
+                        hasCache
+                            ? `Cache ativo (Atualizando Sheets... ${sec}s${mbStr})`
+                            : `Baixando do Google Sheets... ${sec}s${mbStr}`
+                    );
+                };
+
+                try {
+                    setIsLoadingLive(true);
+                    updateProgressLabel();
+                    elapsedTimer = setInterval(updateProgressLabel, 250);
+
+                    const sep = url.indexOf('?') === -1 ? '?' : '&';
+                    const res = bootFetch
+                        ? await bootFetch.promise
+                        : await fetch(url + sep + 'mode=compact', { cache: 'no-store' });
+
+                    const jsonText = await readResponseWithProgress(res, (bytes) => {
+                        receivedBytes = bytes;
+                    });
+
+                    clearInterval(elapsedTimer);
+                    elapsedTimer = null;
+                    setSyncStatus(`Processando dados (${(jsonText.length / 1048576).toFixed(2)} MB)...`);
+
+                    const { rawList, normalized } = await parseAndNormalizeAsync(jsonText);
+                    const totalSec = ((performance.now() - t0) / 1000).toFixed(1);
+
+                    setTickets(normalized);
+                    IDBCache.set(rawList);
+                    setSyncStatus(`Cloud Synced ✓ (${normalized.length} tickets • ${totalSec}s)`);
+                } catch (err) {
+                    console.error("Fetch error:", err);
+                    setSyncStatus(hasCache ? 'Offline (Usando Cache Local)' : 'Offline / Erro de Conexão');
+                } finally {
+                    if (elapsedTimer) clearInterval(elapsedTimer);
+                    setIsLoadingLive(false);
+                }
+            }, []);
+
+            // Instant boot: consumes the t=0ms <head> prefetch + IndexedDB in parallel
+            useEffect(() => {
+                if (!isUrlConfigured || !webAppUrl) return;
+                let cancelled = false;
+                const bootFetch = (window.__CARA_BOOT_FETCH__ && window.__CARA_BOOT_FETCH__.url === webAppUrl)
+                    ? window.__CARA_BOOT_FETCH__
+                    : null;
+                window.__CARA_BOOT_FETCH__ = null;
+
+                (async () => {
+                    const cached = await IDBCache.get();
+                    if (cancelled) return;
+                    const hasCache = Array.isArray(cached) && cached.length > 0;
+                    if (hasCache) {
+                        setTickets(normalizeTickets(cached));
+                    }
+                    fetchLiveSheetsData(webAppUrl, hasCache, bootFetch);
+                })();
+                return () => { cancelled = true; };
+            }, [isUrlConfigured, webAppUrl, fetchLiveSheetsData]);
+
+            const handleSaveUrl = () => {
+                if (webAppUrl.trim().startsWith('https://script.google.com/macros/s/')) {
+                    localStorage.setItem(URL_STORAGE_KEY, webAppUrl.trim());
+                    setIsUrlConfigured(true);
+                    fetchLiveSheetsData(webAppUrl.trim(), false, null);
+                } else {
+                    alert("Por favor, insira uma URL válida do Web App do Google Apps Script.");
+                }
+            };
+
+            const handleChangeUrl = () => {
+                setIsUrlConfigured(false);
+                setTickets([]);
+                setSyncStatus('Waiting to connect...');
+            };
+
+            const syncToCloud = async (dataToSync) => {
+                if (!isUrlConfigured) return;
+                const t0 = performance.now();
+                const timer = setInterval(() => {
+                    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+                    setSyncStatus(`Painel atualizado! Salvando ${dataToSync.length} tickets no Sheets... ${sec}s`);
+                }, 300);
+
+                try {
+                    setIsLoadingLive(true);
+                    setSyncStatus(`Painel atualizado! Salvando ${dataToSync.length} tickets no Sheets...`);
+                    const res = await fetch(webAppUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(dataToSync)
+                    });
+                    const responseData = await res.json();
+                    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+                    if (responseData.status === 'success') {
+                        setSyncStatus(`Cloud Synced ✓ (Salvo no Sheets em ${sec}s)`);
+                    } else {
+                        setSyncStatus('Atualizado localmente (Falha ao salvar na nuvem)');
+                    }
+                } catch (err) {
+                    console.error("Sync error:", err);
+                    setSyncStatus('Atualizado localmente (Erro ao salvar na nuvem)');
+                } finally {
+                    clearInterval(timer);
+                    setIsLoadingLive(false);
+                }
+            };
+
+            const handleTabChange = useCallback((tab) => {
+                if (tab !== 'list') setDrillDown(null);
+                setActiveTab(tab);
+            }, []);
+
+            const handleDrillDown = useCallback((tab, mainItem, subItem = null) => {
+                let mainKey = '';
+                let subKey = '';
+                if (tab === 'categories') { mainKey = '_cleanType'; subKey = '_cleanSubType'; }
+                else if (tab === 'subtypes') { mainKey = '_cleanSubType'; subKey = '_cleanType'; }
+                else if (tab === 'customers') { mainKey = '_cleanCustomer'; subKey = '_cleanType'; }
+                else if (tab === 'creators') { mainKey = '_cleanCreator'; subKey = '_cleanType'; }
+
+                if (subItem) setDrillDown({ key: mainKey, val: mainItem, subKey, subVal: subItem, labelKey: tab });
+                else setDrillDown({ key: mainKey, val: mainItem, labelKey: tab });
+
+                setListPage(1);
+                setActiveTab('list');
+            }, []);
+
+            useEffect(() => { setListPage(1); }, [activeTab, debouncedGlobalSearch, selectedYear, selectedMonth, regionFilter, rootCauseFilter, drillDown]);
+            useEffect(() => { setCardPage(1); }, [activeTab, enquiryFilter, debouncedCustomerSearch, debouncedCreatorSearch, debouncedSubTypeSearch, selectedYear, selectedMonth, regionFilter]);
+            useEffect(() => { setSelectedMonth('All'); }, [selectedYear]);
+
+            const availableYears = useMemo(() => {
+                const years = new Set();
+                for (let i = 0; i < tickets.length; i++) {
+                    if (tickets[i]._year) years.add(tickets[i]._year);
+                }
+                return Array.from(years).sort((a, b) => b.localeCompare(a));
+            }, [tickets]);
+
+            const availableMonths = useMemo(() => {
+                if (selectedYear === 'All') return [];
+                const months = new Set();
+                for (let i = 0; i < tickets.length; i++) {
+                    const t = tickets[i];
+                    if (t._year === selectedYear && t._month) months.add(t._month);
+                }
+                return Array.from(months).sort((a, b) => monthNames.indexOf(a) - monthNames.indexOf(b));
+            }, [tickets, selectedYear]);
+
+            const availableRegions = useMemo(() => {
+                const regions = new Set();
+                for (let i = 0; i < tickets.length; i++) {
+                    const r = tickets[i]["Sales Region"];
+                    if (r && r !== "N/A") regions.add(r);
+                }
+                return Array.from(regions).sort();
+            }, [tickets]);
+
+            const baseTickets = useMemo(() => {
+                return tickets.filter(t => {
+                    if (selectedYear !== 'All' && t._year !== selectedYear) return false;
+                    if (selectedMonth !== 'All' && selectedYear !== 'All' && t._month !== selectedMonth) return false;
+                    if (regionFilter !== 'All' && t["Sales Region"] !== regionFilter) return false;
+                    return true;
+                });
+            }, [tickets, selectedYear, selectedMonth, regionFilter]);
+
+            const aggregations = useMemo(() => {
+                const categories = {};
+                const subCategories = {};
+                const customers = {};
+                const rootCauses = {};
+                const creators = {};
+
+                for (let i = 0; i < baseTickets.length; i++) {
+                    const t = baseTickets[i];
+                    const type = t._cleanType;
+                    const subType = t._cleanSubType;
+                    const customer = t._cleanCustomer;
+                    const cause = t["Root Cause"];
+                    const creator = t._cleanCreator;
+
+                    if (!categories[type]) categories[type] = { count: 0, subTypes: {} };
+                    categories[type].count++;
+                    categories[type].subTypes[subType] = (categories[type].subTypes[subType] || 0) + 1;
+
+                    if (!subCategories[subType]) subCategories[subType] = { count: 0, types: {} };
+                    subCategories[subType].count++;
+                    subCategories[subType].types[type] = (subCategories[subType].types[type] || 0) + 1;
+
+                    if (!customers[customer]) customers[customer] = { count: 0, types: {} };
+                    customers[customer].count++;
+                    customers[customer].types[type] = (customers[customer].types[type] || 0) + 1;
+
+                    if (!rootCauses[cause]) rootCauses[cause] = { count: 0 };
+                    rootCauses[cause].count++;
+
+                    if (!creators[creator]) creators[creator] = { count: 0, types: {} };
+                    creators[creator].count++;
+                    creators[creator].types[type] = (creators[creator].types[type] || 0) + 1;
+                }
+
+                const sortDesc = (obj) => Object.entries(obj).sort((a, b) => b[1].count - a[1].count);
+
+                return {
+                    categoryData: sortDesc(categories),
+                    subCategoryData: sortDesc(subCategories),
+                    customerData: sortDesc(customers),
+                    rootCauseData: sortDesc(rootCauses),
+                    creatorData: sortDesc(creators)
+                };
+            }, [baseTickets]);
+
+            const { categoryData, subCategoryData, customerData, rootCauseData, creatorData } = aggregations;
+
+            const toggleRow = useCallback((reference) => {
+                setExpandedRows(prev => {
+                    const next = new Set(prev);
+                    if (next.has(reference)) next.delete(reference);
+                    else next.add(reference);
+                    return next;
+                });
+            }, []);
+
+            // Fast Excel & JSON Import
+            const handleFileUpload = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                e.target.value = null;
+
+                try {
+                    const t0 = performance.now();
+                    setIsLoadingLive(true);
+
+                    // Instant JSON snapshot load if .json file is selected
+                    if (file.name.toLowerCase().endsWith('.json')) {
+                        setSyncStatus('Carregando backup JSON...');
+                        const text = await file.text();
+                        const { rawList, normalized } = await parseAndNormalizeAsync(text);
+                        setTickets(normalized);
+                        setSelectedYear('All');
+                        setSelectedMonth('All');
+                        setRegionFilter('All');
+                        IDBCache.set(rawList);
+                        syncToCloud(rawList);
+                        return;
+                    }
+
+                    setSyncStatus('Carregando motor Excel...');
+                    const XLSX = await ensureXlsxLoaded();
+                    setSyncStatus('Lendo arquivo Excel...');
+                    await new Promise(r => setTimeout(r, 20));
+
+                    const isCsv = file.name.toLowerCase().endsWith('.csv');
+                    const buffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(new Uint8Array(buffer), {
+                        type: 'array',
+                        dense: true,
+                        raw: isCsv,
+                        cellFormula: false,
+                        cellHTML: false,
+                        cellStyles: false,
+                        cellNF: false
+                    });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(worksheet, { raw: true, defval: "N/A" });
+
+                    if (json && json.length > 0) {
+                        const actualHeaders = Object.keys(json[0]);
+                        const normalizeHeader = (hdr) => hdr.toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const normalizedActualHeaders = actualHeaders.map(normalizeHeader);
+
+                        const findHeader = (possibleKeys) => {
+                            for (const key of possibleKeys) {
+                                if (actualHeaders.includes(key)) return key;
+                                const idx = normalizedActualHeaders.indexOf(normalizeHeader(key));
+                                if (idx !== -1) return actualHeaders[idx];
+                            }
+                            return null;
+                        };
+
+                        const mapKeys = {
+                            Reference: findHeader(["Reference", "EB", "Ticket Number", "Ref"]),
+                            IC01: findHeader(["IC01", "ICO1", "ICO", "ICE1", "IC 01", "IC-01", "TICKET IC01", "C"]),
+                            CustomerName: findHeader(["Customer Name", "Customer", "Client Name", "Client"]),
+                            Status: findHeader(["Status", "State"]),
+                            EnquiryType: findHeader(["Billing Enquiry Type", "Enquiry Type", "Type"]),
+                            EnquirySubType: findHeader(["Billing Enquiry Sub-Type", "Sub-Type", "Sub Type"]),
+                            InvoiceNumber: findHeader(["Invoice Number", "Invoice"]),
+                            CRRef: findHeader(["Related Credit Request Ref. No.", "CR", "Credit Request"]),
+                            Creator: findHeader(["Creator", "Created By"]),
+                            CreatedDate: findHeader(["Created Date", "Creation Date", "Date Created", "Date", "Created"]) || (actualHeaders.length > 24 ? actualHeaders[24] : null),
+                            ClosedDate: findHeader(["Closed Date", "Data Fechamento", "Resolved Date"]),
+                            SalesRegion: findHeader(["Sales Region", "Region"]),
+                            SalesCountry: findHeader(["Sales Country", "Country"]),
+                            BAN: findHeader(["BAN", "Ban", "Account"]),
+                            DisputedAmount: findHeader(["Disputed Amount", "Amount", "Valor", "Value"]),
+                            RootCause: findHeader(["Root Cause", "Causa Raiz", "Cause"]),
+                            AdditionalBANs: findHeader(["Additional BANs"]),
+                            OrderNumber: findHeader(["Order Number", "Order", "PO Number", "PO"]),
+                            InstalledOfferID: findHeader(["Installed Offer ID"]),
+                            OrderType: findHeader(["Order Type"]),
+                            Question: findHeader(["Question", "Request", "Description"])
+                        };
+
+                        const ic01FallbackKey = mapKeys.IC01 || actualHeaders.find(k => k.toUpperCase().includes("IC01")) || null;
+
+                        const getFastStr = (obj, mappedKey, defaultVal) => {
+                            if (!mappedKey) return defaultVal;
+                            const val = obj[mappedKey];
+                            if (val === undefined || val === null || val === "" || val === "N/A") return defaultVal;
+                            return typeof val === 'string' ? val : String(val);
+                        };
+
+                        const len = json.length;
+                        const parsedTickets = new Array(len);
+                        const todayMaxTs = getMaxValidTimestamp();
+                        const filenameReportTs = extractReportDateFromFilename(file.name, todayMaxTs);
+                        const uploadMaxTs = filenameReportTs !== null ? Math.min(todayMaxTs, filenameReportTs) : todayMaxTs;
+
+                        const createdPattern = analyzeColumnDatePattern(json, mapKeys.CreatedDate);
+                        const closedPattern = analyzeColumnDatePattern(json, mapKeys.ClosedDate);
+
+                        for (let i = 0; i < len; i++) {
+                            const obj = json[i];
+                            const amountRaw = mapKeys.DisputedAmount ? obj[mapKeys.DisputedAmount] : 0;
+                            const amountParsed = typeof amountRaw === 'number'
+                                ? amountRaw
+                                : (parseFloat(String(amountRaw || 0).replace(/[^0-9.-]+/g, "")) || 0);
+
+                            let dCreated = mapKeys.CreatedDate
+                                ? parseUniversalDate(obj[mapKeys.CreatedDate], createdPattern.preferredOrder, uploadMaxTs, createdPattern.excelSerialSwapped)
+                                : null;
+                            let dClosed = mapKeys.ClosedDate
+                                ? parseUniversalDate(obj[mapKeys.ClosedDate], closedPattern.preferredOrder, uploadMaxTs, closedPattern.excelSerialSwapped)
+                                : null;
+                            [dCreated, dClosed] = reconcileDatePair(dCreated, dClosed, uploadMaxTs);
+
+                            parsedTickets[i] = {
+                                "Reference": getFastStr(obj, mapKeys.Reference, `EB ${183855 - i}`),
+                                "IC01": getFastStr(obj, ic01FallbackKey, "N/A"),
+                                "Customer Name": getFastStr(obj, mapKeys.CustomerName, "Unknown"),
+                                "Status": getFastStr(obj, mapKeys.Status, "New"),
+                                "Billing Enquiry Type": getFastStr(obj, mapKeys.EnquiryType, "N/A"),
+                                "Billing Enquiry Sub-Type": getFastStr(obj, mapKeys.EnquirySubType, "N/A"),
+                                "Invoice Number": getFastStr(obj, mapKeys.InvoiceNumber, "N/A"),
+                                "Related Credit Request Ref. No.": getFastStr(obj, mapKeys.CRRef, "N/A"),
+                                "Creator": getFastStr(obj, mapKeys.Creator, "System Import"),
+                                "Created Date": dCreated ? formatISODate(dCreated) : "N/A",
+                                "Closed Date": dClosed ? formatISODate(dClosed) : "N/A",
+                                "Sales Region": getFastStr(obj, mapKeys.SalesRegion, "N/A"),
+                                "Sales Country": getFastStr(obj, mapKeys.SalesCountry, "N/A"),
+                                "BAN": getFastStr(obj, mapKeys.BAN, "N/A"),
+                                "Disputed Amount": amountParsed,
+                                "Root Cause": getFastStr(obj, mapKeys.RootCause, "Not Classified"),
+                                "Additional BANs": getFastStr(obj, mapKeys.AdditionalBANs, "N/A"),
+                                "Order Number": getFastStr(obj, mapKeys.OrderNumber, "N/A"),
+                                "Installed Offer ID": getFastStr(obj, mapKeys.InstalledOfferID, "N/A"),
+                                "Order Type": getFastStr(obj, mapKeys.OrderType, "N/A"),
+                                "Question": getFastStr(obj, mapKeys.Question, "No additional details.")
+                            };
+                        }
+
+                        const normalized = normalizeTickets(parsedTickets, uploadMaxTs);
+                        setTickets(normalized);
+                        setSelectedYear('All');
+                        setSelectedMonth('All');
+                        setRegionFilter('All');
+                        IDBCache.set(parsedTickets);
+
+                        const parseSec = ((performance.now() - t0) / 1000).toFixed(1);
+                        console.log(`Excel parsed (${len} rows) in ${parseSec}s`);
+
+                        syncToCloud(parsedTickets);
+                    } else {
+                        alert("O arquivo está vazio.");
+                        setSyncStatus('Cloud Synced ✓');
+                        setIsLoadingLive(false);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert("Erro ao ler o arquivo.");
+                    setSyncStatus('Erro de leitura');
+                    setIsLoadingLive(false);
+                }
+            };
+
+            const renderStatusBadge = (status) => {
+                if (!status || status === "N/A") return h('span', { className: "text-gray-500" }, "-");
+                const s = String(status).toLowerCase().trim();
+                if (s.includes('completed') || s.includes('closed') || s.includes('resolved')) return h('span', { className: "px-2 py-1 text-xs rounded bg-[#FF7900]/20 text-[#FF7900] border border-[#FF7900]/30 font-medium" }, status);
+                if (s.includes('pending') || s.includes('approval')) return h('span', { className: "px-2 py-1 text-xs rounded bg-yellow-500/20 text-yellow-500 border border-yellow-500/30 font-medium" }, status);
+                if (s.includes('revised') || s.includes('analysis') || s.includes('progress')) return h('span', { className: "px-2 py-1 text-xs rounded bg-blue-500/20 text-blue-400 border border-blue-500/30 font-medium" }, status);
+                if (s.includes('new') || s === 'open') return h('span', { className: "px-2 py-1 text-xs rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-medium" }, status);
+                return h('span', { className: "px-2 py-1 text-xs rounded bg-gray-700 text-gray-300 border border-gray-600 font-medium" }, status);
+            };
+
+            const kpiItems = useMemo(() => {
+                let base = regionFilter !== 'All' ? `[${regionFilter}] Tickets` : 'All Tickets';
+                if (selectedYear !== 'All') {
+                    base += selectedMonth !== 'All' ? ` (${selectedMonth} ${selectedYear})` : ` (${selectedYear})`;
+                }
+                return [
+                    { label: base, count: baseTickets.length, color: "text-white" },
+                    ...categoryData.slice(0, 10).map(cat => ({
+                        label: cat[0],
+                        count: cat[1].count,
+                        color: "text-[#FF7900]"
+                    }))
+                ];
+            }, [regionFilter, selectedYear, selectedMonth, baseTickets.length, categoryData]);
+
+            const filteredTickets = useMemo(() => {
+                const lowerSearch = debouncedGlobalSearch.trim().toLowerCase();
+
+                const result = baseTickets.filter(t => {
+                    if (drillDown) {
+                        if (t[drillDown.key] !== drillDown.val) return false;
+                        if (drillDown.subKey && t[drillDown.subKey] !== drillDown.subVal) return false;
+                    }
+                    if (rootCauseFilter && t["Root Cause"] !== rootCauseFilter) return false;
+                    if (lowerSearch && !t._searchBlob.includes(lowerSearch)) return false;
+                    return true;
+                });
+
+                result.sort((a, b) => {
+                    if (b._ts !== a._ts) return b._ts - a._ts;
+                    return b._refNum - a._refNum;
+                });
+
+                return result;
+            }, [baseTickets, debouncedGlobalSearch, rootCauseFilter, drillDown]);
+
+            const totalListPages = Math.ceil(filteredTickets.length / ITEMS_PER_PAGE) || 1;
+            const paginatedTickets = useMemo(() =>
+                filteredTickets.slice((listPage - 1) * ITEMS_PER_PAGE, listPage * ITEMS_PER_PAGE),
+                [filteredTickets, listPage]
+            );
+
+            const currentFilteredCards = useMemo(() => {
+                if (activeTab === 'categories') {
+                    return enquiryFilter ? categoryData.filter(([title]) => title === enquiryFilter) : categoryData;
+                }
+                if (activeTab === 'subtypes') {
+                    const q = debouncedSubTypeSearch.toLowerCase();
+                    return q ? subCategoryData.filter(([title]) => title.toLowerCase().includes(q)) : subCategoryData;
+                }
+                if (activeTab === 'customers') {
+                    const q = debouncedCustomerSearch.toLowerCase();
+                    return q ? customerData.filter(([title]) => title.toLowerCase().includes(q)) : customerData;
+                }
+                if (activeTab === 'creators') {
+                    const q = debouncedCreatorSearch.toLowerCase();
+                    return q ? creatorData.filter(([title]) => title.toLowerCase().includes(q)) : creatorData;
+                }
+                return [];
+            }, [activeTab, enquiryFilter, categoryData, debouncedSubTypeSearch, subCategoryData, debouncedCustomerSearch, customerData, debouncedCreatorSearch, creatorData]);
+
+            const totalCardPages = Math.ceil(currentFilteredCards.length / CARDS_PER_PAGE) || 1;
+            const paginatedCards = useMemo(() =>
+                currentFilteredCards.slice((cardPage - 1) * CARDS_PER_PAGE, cardPage * CARDS_PER_PAGE),
+                [currentFilteredCards, cardPage]
+            );
+
+            const kanbanColumns = useMemo(() => {
+                const cols = { 'New': [], 'In Analysis': [], 'Completed': [] };
+                for (let i = 0; i < filteredTickets.length; i++) {
+                    const t = filteredTickets[i];
+                    if (cols[t._colStatus]) cols[t._colStatus].push(t);
+                }
+                return cols;
+            }, [filteredTickets]);
+
+            if (!isUrlConfigured) {
+                return h('div', { className: "min-h-screen p-6 flex flex-col" },
+                    h('div', { className: "fixed inset-0 bg-[#16181D] z-50 flex items-center justify-center p-4" },
+                        h('div', { className: "bg-[#1F2228] p-8 rounded-lg border border-gray-800 max-w-lg w-full shadow-2xl" },
+                            h('div', { className: "flex justify-center mb-6" }, h(Cloud, { className: "w-16 h-16 text-[#FF7900]" })),
+                            h('h2', { className: "text-2xl font-semibold text-white text-center mb-2" }, "Connect to Google Sheets"),
+                            h('p', { className: "text-gray-400 text-sm text-center mb-6" }, "Paste your Google Apps Script Web App URL below."),
+                            h('input', {
+                                type: "text",
+                                value: webAppUrl,
+                                onChange: (e) => setWebAppUrl(e.target.value),
+                                placeholder: "https://script.google.com/macros/s/...",
+                                className: "w-full bg-[#16181D] text-white border border-gray-700 rounded px-4 py-3 text-sm focus:outline-none focus:border-[#FF7900] mb-4"
+                            }),
+                            h('button', {
+                                onClick: handleSaveUrl,
+                                className: "w-full bg-[#FF7900] hover:bg-[#e06b00] text-white rounded px-4 py-3 font-medium transition-colors"
+                            }, "Connect Database")
+                        )
+                    )
+                );
+            }
+
+            const isSynced = syncStatus.includes('✓');
+            const isWorking = isLoadingLive || syncStatus.includes('...');
+
+            return h('div', { className: "min-h-screen p-6 flex flex-col" },
+                h('div', { className: "max-w-[1400px] mx-auto space-y-6 w-full flex-1 flex flex-col" },
+                    // Header
+                    h('div', { className: "flex flex-col md:flex-row items-start md:items-center justify-between pb-4 border-b border-gray-800 gap-4" },
+                        h('div', null,
+                            h('h1', { className: "text-2xl font-semibold text-white flex items-center gap-2" }, "CARA Tickets Dashboard"),
+                            h('div', { className: "flex flex-wrap items-center gap-2 mt-1" },
+                                h('p', { className: "text-sm text-gray-500" }, "Cloud Team Sync"),
+                                h('span', {
+                                    className: `flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs border font-medium ${
+                                        isSynced ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                        : isWorking ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                                        : 'bg-red-500/10 text-red-400 border-red-500/30'
+                                    }`
+                                },
+                                    h('span', {
+                                        className: `w-1.5 h-1.5 rounded-full ${
+                                            isSynced ? 'bg-emerald-400' : isWorking ? 'bg-amber-400 animate-ping' : 'bg-red-400'
+                                        }`
+                                    }),
+                                    syncStatus
+                                )
+                            )
+                        ),
+                        h('div', { className: "flex flex-col items-end gap-3 w-full md:w-auto" },
+                            h('div', { className: "flex flex-wrap gap-2 justify-end items-center" },
+                                h('a', {
+                                    href: "https://cara.sso.infra.ftgroup/cara/cara.nsf",
+                                    target: "_blank",
+                                    rel: "noreferrer",
+                                    className: "flex items-center gap-1.5 px-4 py-1.5 bg-[#FF7900] hover:bg-[#e06b00] text-white rounded text-xs transition-colors shadow-sm font-bold shadow-[#FF7900]/20"
+                                }, h(ExternalLink, { className: "w-3.5 h-3.5" }), " Acessar Sistema CARA"),
+                                h('div', { className: "h-6 border-l border-gray-700 mx-1" }),
+                                h('button', {
+                                    onClick: handleChangeUrl,
+                                    className: "flex items-center gap-1.5 px-3 py-1.5 bg-[#1F2228] hover:bg-[#2A2E35] border border-gray-700 text-gray-400 hover:text-white rounded text-xs transition-colors shadow-sm font-medium"
+                                }, h(Cloud, { className: "w-3.5 h-3.5" }), " Change DB"),
+                                h('button', {
+                                    onClick: () => fetchLiveSheetsData(webAppUrl, tickets.length > 0, null),
+                                    className: "flex items-center gap-1.5 px-3 py-1.5 bg-[#1F2228] hover:bg-[#2A2E35] border border-gray-700 text-gray-300 hover:text-white rounded text-xs transition-colors shadow-sm font-medium"
+                                }, h(Clock, { className: "w-3.5 h-3.5" }), " Refresh"),
+                                h('input', {
+                                    type: "file",
+                                    accept: ".xlsx, .xls, .csv, .json",
+                                    ref: fileInputRef,
+                                    onChange: handleFileUpload,
+                                    className: "hidden"
+                                }),
+                                h('button', {
+                                    onClick: () => fileInputRef.current && fileInputRef.current.click(),
+                                    className: "flex items-center gap-1.5 px-3 py-1.5 bg-[#1F2228] hover:bg-[#2A2E35] border border-gray-700 text-gray-300 hover:text-white rounded text-xs transition-colors shadow-sm font-medium"
+                                }, h(FileSpreadsheet, { className: "w-3.5 h-3.5" }), " Import (.xlsx)")
+                            )
+                        )
+                    ),
+
+                    // Progress bar when syncing
+                    isLoadingLive && h('div', { className: "h-1 w-full bg-gray-800 rounded overflow-hidden" },
+                        h('div', { className: "h-full bg-[#FF7900] animate-pulse", style: { width: '100%' } })
+                    ),
+
+                    // Date & Region Filters
+                    h('div', { className: "flex flex-col gap-3 pb-3 border-b border-gray-800" },
+                        h('div', { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3" },
+                            h('div', { className: "flex items-center gap-3 overflow-x-auto hide-scroll" },
+                                h(Calendar, { className: "w-5 h-5 text-gray-500 shrink-0" }),
+                                h('div', { className: "flex space-x-2" },
+                                    h('button', {
+                                        onClick: () => setSelectedYear('All'),
+                                        className: `px-4 py-1.5 text-sm font-medium rounded-full transition-colors whitespace-nowrap border ${selectedYear === 'All' ? 'bg-[#FF7900] text-white border-[#FF7900]' : 'bg-[#1F2228] text-gray-400 border-gray-700 hover:text-white hover:border-gray-500'}`
+                                    }, "All Years"),
+                                    availableYears.map(year =>
+                                        h('button', {
+                                            key: year,
+                                            onClick: () => setSelectedYear(year),
+                                            className: `px-4 py-1.5 text-sm font-medium rounded-full transition-colors whitespace-nowrap border ${selectedYear === year ? 'bg-[#FF7900] text-white border-[#FF7900]' : 'bg-[#1F2228] text-gray-400 border-gray-700 hover:text-white hover:border-gray-500'}`
+                                        }, year)
+                                    )
+                                )
+                            ),
+                            h('div', { className: "flex items-center gap-2 shrink-0" },
+                                h(Globe, { className: "w-4 h-4 text-[#FF7900]" }),
+                                h('select', {
+                                    value: regionFilter,
+                                    onChange: (e) => setRegionFilter(e.target.value),
+                                    className: "bg-[#1F2228] text-white border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-[#FF7900] min-w-[150px] shadow-sm font-medium"
+                                },
+                                    h('option', { value: "All" }, "Global (All Regions)"),
+                                    availableRegions.map(r => h('option', { key: r, value: r }, r))
+                                )
+                            )
+                        ),
+                        selectedYear !== 'All' && availableMonths.length > 0 && h('div', { className: "flex items-center gap-3 overflow-x-auto hide-scroll pb-1" },
+                            h(Clock, { className: "w-4 h-4 text-gray-600 shrink-0 ml-0.5" }),
+                            h('div', { className: "flex space-x-2" },
+                                h('button', {
+                                    onClick: () => setSelectedMonth('All'),
+                                    className: `px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap border ${selectedMonth === 'All' ? 'bg-[#FF7900]/20 text-[#FF7900] border-[#FF7900]/50' : 'bg-transparent text-gray-500 border-gray-700 hover:text-gray-300 hover:border-gray-500'}`
+                                }, "All Months"),
+                                availableMonths.map(month =>
+                                    h('button', {
+                                        key: month,
+                                        onClick: () => setSelectedMonth(month),
+                                        className: `px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap border ${selectedMonth === month ? 'bg-[#FF7900]/20 text-[#FF7900] border-[#FF7900]/50' : 'bg-transparent text-gray-500 border-gray-700 hover:text-gray-300 hover:border-gray-500'}`
+                                    }, month)
+                                )
+                            )
+                        )
+                    ),
+
+                    // KPI Cards Strip
+                    h('div', { className: "cards-container mt-2" },
+                        kpiItems.map((item, i) =>
+                            h('div', { key: i, className: "card-item bg-[#1F2228] p-4 rounded border border-gray-800 flex flex-col justify-between h-24 shadow-sm snap-start hover:border-gray-600 transition-colors" },
+                                h('span', { className: "text-[10px] text-gray-400 font-medium uppercase tracking-wider line-clamp-2", title: item.label }, i === 0 ? item.label : `TOP: ${item.label}`),
+                                h('span', { className: `text-3xl font-light mt-2 ${item.color}` }, item.count)
+                            )
+                        )
+                    ),
+
+                    // Navigation Tabs
+                    h('div', { className: "flex space-x-6 border-b border-gray-800 mt-2 overflow-x-auto pb-1 hide-scroll" },
+                        [
+                            ['list', ListIcon, 'All Tickets'],
+                            ['kanban', Trello, 'Kanban View'],
+                            ['charts', BarChart2, 'Analytics & Root Cause'],
+                            ['categories', PieChart, 'By Enquiry Type'],
+                            ['subtypes', Layers, 'By Sub-Type'],
+                            ['customers', Users, 'By Customer Name'],
+                            ['creators', User, 'By Creator']
+                        ].map(([tabId, IconComp, label]) =>
+                            h('button', {
+                                key: tabId,
+                                onClick: () => handleTabChange(tabId),
+                                className: `flex items-center gap-2 pb-3 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${activeTab === tabId ? 'border-[#FF7900] text-[#FF7900]' : 'border-transparent text-gray-400 hover:text-white'}`
+                            }, h(IconComp, { className: "w-4 h-4" }), " ", label)
+                        )
+                    ),
+
+                    // Search & Contextual Filters Bar
+                    ['categories', 'subtypes', 'customers', 'creators', 'list', 'kanban'].includes(activeTab) &&
+                    h('div', { className: "flex flex-wrap items-center gap-4 mb-4 bg-[#1F2228] p-3 rounded border border-gray-800 shadow-sm" },
+                        (activeTab === 'list' || activeTab === 'kanban') && [
+                            h('div', { key: 'search', className: "relative w-full max-w-lg" },
+                                h('input', {
+                                    type: "text",
+                                    placeholder: "Search Ref, CR, Customer, PO, IC01, Sub-Type, Creator...",
+                                    className: "w-full bg-[#16181D] text-white border border-gray-700 rounded px-3 py-2 pl-9 text-sm focus:outline-none focus:border-[#FF7900]",
+                                    value: globalSearch,
+                                    onChange: (e) => setGlobalSearch(e.target.value)
+                                }),
+                                h(Search, { className: "w-4 h-4 text-gray-500 absolute left-3 top-2.5" })
+                            ),
+                            h('div', { key: 'rc', className: "flex items-center gap-3 w-full max-w-sm" },
+                                h(Filter, { className: "w-4 h-4 text-gray-400 shrink-0" }),
+                                h('select', {
+                                    className: "w-full bg-[#16181D] text-white border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#FF7900]",
+                                    value: rootCauseFilter,
+                                    onChange: (e) => setRootCauseFilter(e.target.value)
+                                },
+                                    h('option', { value: "" }, "All Root Causes..."),
+                                    rootCauseData.map(([cause]) => h('option', { key: cause, value: cause }, cause))
+                                )
+                            )
+                        ],
+                        activeTab === 'categories' && h('div', { className: "flex items-center gap-3 w-full max-w-sm" },
+                            h(Filter, { className: "w-4 h-4 text-gray-400" }),
+                            h('select', {
+                                className: "w-full bg-[#16181D] text-white border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#FF7900]",
+                                value: enquiryFilter,
+                                onChange: (e) => setEnquiryFilter(e.target.value)
+                            },
+                                h('option', { value: "" }, "All Enquiry Types..."),
+                                categoryData.map(([type]) => h('option', { key: type, value: type }, type))
+                            )
+                        ),
+                        activeTab === 'subtypes' && h('div', { className: "relative w-full max-w-md" },
+                            h('input', {
+                                type: "text",
+                                placeholder: "Search by Sub-Type Name...",
+                                className: "w-full bg-[#16181D] text-white border border-gray-700 rounded px-3 py-2 pl-9 text-sm focus:outline-none focus:border-[#FF7900]",
+                                value: subTypeSearch,
+                                onChange: (e) => setSubTypeSearch(e.target.value)
+                            }),
+                            h(Search, { className: "w-4 h-4 text-gray-500 absolute left-3 top-2.5" })
+                        ),
+                        activeTab === 'customers' && h('div', { className: "relative w-full max-w-md" },
+                            h('input', {
+                                type: "text",
+                                placeholder: "Search by Customer Name...",
+                                className: "w-full bg-[#16181D] text-white border border-gray-700 rounded px-3 py-2 pl-9 text-sm focus:outline-none focus:border-[#FF7900]",
+                                value: customerSearch,
+                                onChange: (e) => setCustomerSearch(e.target.value)
+                            }),
+                            h(Search, { className: "w-4 h-4 text-gray-500 absolute left-3 top-2.5" })
+                        ),
+                        activeTab === 'creators' && h('div', { className: "relative w-full max-w-md" },
+                            h('input', {
+                                type: "text",
+                                placeholder: "Search by Creator Name...",
+                                className: "w-full bg-[#16181D] text-white border border-gray-700 rounded px-3 py-2 pl-9 text-sm focus:outline-none focus:border-[#FF7900]",
+                                value: creatorSearch,
+                                onChange: (e) => setCreatorSearch(e.target.value)
+                            }),
+                            h(Search, { className: "w-4 h-4 text-gray-500 absolute left-3 top-2.5" })
+                        )
+                    ),
+
+                    // KANBAN VIEW
+                    activeTab === 'kanban' && h('div', { className: "flex gap-4 overflow-x-auto pb-4 flex-1 h-full min-h-[600px] hide-scroll" },
+                        ['New', 'In Analysis', 'Completed'].map(col => {
+                            const colTickets = kanbanColumns[col] || [];
+                            return h('div', { key: col, className: "flex-1 min-w-[320px] bg-[#1F2228] rounded border border-gray-800 flex flex-col shadow-sm" },
+                                h('div', { className: "p-3 border-b border-gray-800 bg-[#16181D] text-white font-medium text-sm flex justify-between items-center rounded-t" },
+                                    col,
+                                    h('span', { className: "text-gray-400 bg-[#2A2E35] px-2 py-0.5 rounded-full text-xs border border-gray-700" }, colTickets.length)
+                                ),
+                                h('div', { className: "p-3 flex-1 overflow-y-auto space-y-3 hide-scroll h-full" },
+                                    colTickets.length === 0 && h('div', { className: "text-gray-600 text-xs text-center pt-10" }, "No tickets in this status"),
+                                    colTickets.slice(0, KANBAN_MAX_ITEMS).map(t =>
+                                        h('div', {
+                                            key: t.Reference,
+                                            onClick: () => toggleRow(t.Reference),
+                                            className: "bg-[#2A2E35] p-3 rounded shadow-sm border border-gray-700 cursor-pointer hover:border-[#FF7900] transition-all group"
+                                        },
+                                            h('div', { className: "flex justify-between items-start mb-2" },
+                                                h('span', { className: "font-mono text-xs font-bold text-[#FF7900] group-hover:text-white transition-colors" }, t.Reference),
+                                                h('div', { className: "flex gap-1" },
+                                                    t["Disputed Amount"] > 0 && h('span', { className: "text-[10px] bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20" }, `$${t["Disputed Amount"]}`),
+                                                    t._aging !== null && t._aging > 5 && h('span', { className: "text-[10px] bg-red-500/10 text-red-400 px-1.5 py-0.5 rounded border border-red-500/20", title: "Aging (Days)" }, `${t._aging}d`)
+                                                )
+                                            ),
+                                            h('div', { className: "text-sm text-white font-medium mb-1 truncate pr-2", title: t["Customer Name"] }, t["Customer Name"]),
+                                            h('div', { className: "flex justify-between items-center mt-2" },
+                                                h('span', { className: "text-[11px] text-gray-400 truncate max-w-[60%]", title: t["Billing Enquiry Sub-Type"] }, t["Billing Enquiry Sub-Type"]),
+                                                h('span', { className: "text-[10px] text-gray-500", title: t._dateLong }, t._dateFmt)
+                                            ),
+                                            expandedRows.has(t.Reference) && h('div', { className: "mt-3 pt-3 border-t border-gray-700 text-xs space-y-2" },
+                                                h('div', null, h('span', { className: "text-gray-500 block" }, "Root Cause"), h('span', { className: "text-white" }, t["Root Cause"])),
+                                                h('div', null, h('span', { className: "text-gray-500 block" }, "Creator"), h('span', { className: "text-gray-300" }, t.Creator)),
+                                                t.IC01 && t.IC01 !== "N/A" && h('div', null, h('span', { className: "text-gray-500 block" }, "IC01"), h('span', { className: "text-blue-400 font-mono" }, t.IC01)),
+                                                t["Related Credit Request Ref. No."] && t["Related Credit Request Ref. No."] !== "N/A" && h('div', null, h('span', { className: "text-gray-500 block" }, "CR Ref"), h('span', { className: "text-emerald-400 font-mono" }, t["Related Credit Request Ref. No."]))
+                                            )
+                                        )
+                                    ),
+                                    colTickets.length > KANBAN_MAX_ITEMS && h('div', { className: "text-center p-3 text-xs text-gray-400 bg-[#16181D] rounded border border-gray-800 mt-2" },
+                                        `Showing top ${KANBAN_MAX_ITEMS} of ${colTickets.length}.`,
+                                        h('br'),
+                                        "Use filters to find specific tickets."
+                                    )
+                                )
+                            );
+                        })
+                    ),
+
+                    // ANALYTICS & CHARTS VIEW
+                    activeTab === 'charts' && h('div', { className: "grid grid-cols-1 lg:grid-cols-2 gap-6 pb-6" },
+                        h(SimpleBarChart, { data: categoryData, title: "Top 10 - Most Reported Issues", maxItems: 10 }),
+                        h(SimpleBarChart, { data: customerData, title: "Customers with most tickets", maxItems: 10 }),
+                        h(SimpleBarChart, { data: subCategoryData, title: "Top 10 - Specific Subtitles", maxItems: 10 }),
+                        h(SimpleBarChart, { data: creatorData, title: "Top 10 - Ticket Creators", maxItems: 10 }),
+                        h(RiskHeatmap, { baseTickets, customerData, subCategoryData })
+                    ),
+
+                    // LIST VIEW
+                    activeTab === 'list' && h('div', { className: "flex flex-col flex-1 gap-4" },
+                        drillDown && h('div', { className: "flex items-center justify-between bg-[#3B82F6]/10 border border-[#3B82F6]/30 p-3 rounded shadow-sm" },
+                            h('div', { className: "flex flex-wrap items-center gap-2 text-sm" },
+                                h(Filter, { className: "w-4 h-4 text-[#3B82F6]" }),
+                                h('span', { className: "text-gray-300" }, "Filtered by:"),
+                                h('span', { className: "text-[#3B82F6] font-mono bg-[#3B82F6]/10 px-2 py-0.5 rounded border border-[#3B82F6]/20" }, drillDown.val),
+                                drillDown.subVal && [
+                                    h('span', { key: 'plus', className: "text-gray-500 mx-1" }, "+"),
+                                    h('span', { key: 'sub', className: "text-[#3B82F6] font-mono bg-[#3B82F6]/10 px-2 py-0.5 rounded border border-[#3B82F6]/20" }, drillDown.subVal)
+                                ]
+                            ),
+                            h('button', {
+                                onClick: () => setDrillDown(null),
+                                className: "text-xs bg-[#16181D] hover:bg-[#2A2E35] border border-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded transition-colors whitespace-nowrap shadow-sm"
+                            }, "Clear Filter")
+                        ),
+
+                        h('div', { className: "bg-[#1F2228] rounded border border-gray-800 flex flex-col flex-1 shadow-sm min-h-[500px]" },
+                            h('div', { className: "grid grid-cols-12 gap-3 p-4 text-xs font-semibold text-gray-400 uppercase border-b border-gray-800 bg-[#16181D]" },
+                                h('div', { className: "col-span-1" }, "Reference"),
+                                h('div', { className: "col-span-1" }, "IC01"),
+                                h('div', { className: "col-span-2" }, "Customer Name"),
+                                h('div', { className: "col-span-2" }, "Enquiry Type"),
+                                h('div', { className: "col-span-2" }, "Enquiry Sub-Type"),
+                                h('div', { className: "col-span-2" }, "Creator"),
+                                h('div', { className: "col-span-1" }, "Date"),
+                                h('div', { className: "col-span-1 text-right" }, "Action")
+                            ),
+
+                            h('div', { className: "divide-y divide-gray-800 flex-1 overflow-auto" },
+                                paginatedTickets.length === 0 && h('div', { className: "p-8 text-center text-gray-500" },
+                                    isLoadingLive && tickets.length === 0 ? syncStatus : "No tickets found."
+                                ),
+                                paginatedTickets.map((ticket, idx) => {
+                                    let refDisplay = String(ticket.Reference);
+                                    if (!refDisplay.toUpperCase().startsWith("EB")) refDisplay = "EB " + refDisplay;
+                                    const isExpanded = expandedRows.has(ticket.Reference);
+
+                                    return h('div', { key: `${ticket.Reference}-${idx}`, className: "flex flex-col group" },
+                                        h('div', {
+                                            onClick: () => toggleRow(ticket.Reference),
+                                            className: "grid grid-cols-12 gap-3 p-4 text-sm items-center hover:bg-[#2A2E35] cursor-pointer transition-colors relative"
+                                        },
+                                            h('div', { className: "absolute left-0 top-0 bottom-0 w-1 bg-[#FF7900] opacity-0 group-hover:opacity-100 transition-opacity" }),
+                                            h('div', { className: "col-span-1 font-mono flex items-center gap-1.5 flex-wrap" },
+                                                h('span', { className: "text-gray-300" }, refDisplay),
+                                                ticket["Related Credit Request Ref. No."] && ticket["Related Credit Request Ref. No."] !== "N/A" && String(ticket["Related Credit Request Ref. No."]).trim() !== "" &&
+                                                h('span', { className: "text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20", title: "CR Reference" }, ticket["Related Credit Request Ref. No."])
+                                            ),
+                                            h('div', { className: "col-span-1 flex items-center" },
+                                                ticket.IC01 && ticket.IC01 !== "N/A" && String(ticket.IC01).trim() !== "" &&
+                                                h('span', { className: "text-[10px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20", title: "IC01 Reference" }, ticket.IC01)
+                                            ),
+                                            h('div', { className: "col-span-2 text-white truncate pr-2", title: ticket["Customer Name"] }, ticket["Customer Name"]),
+                                            h('div', { className: "col-span-2 text-gray-400 truncate pr-2", title: ticket["Billing Enquiry Type"] }, ticket["Billing Enquiry Type"]),
+                                            h('div', { className: "col-span-2 text-[#FF7900] truncate pr-2", title: ticket["Billing Enquiry Sub-Type"] }, ticket["Billing Enquiry Sub-Type"]),
+                                            h('div', { className: "col-span-2 text-gray-400 truncate pr-2", title: ticket.Creator }, ticket.Creator),
+                                            h('div', { className: "col-span-1 text-gray-500 text-xs truncate", title: ticket["Created Date"] }, ticket._dateFmt),
+                                            h('div', { className: "col-span-1 flex justify-end text-gray-500" },
+                                                isExpanded ? h(ChevronDown) : h(ChevronRight)
+                                            )
+                                        ),
+                                        isExpanded && h('div', { className: "bg-[#121418] p-6 border-l-2 border-l-[#FF7900]" },
+                                            h('div', { className: "flex justify-between items-center mb-4" },
+                                                h('div', { className: "flex gap-3" },
+                                                    h('span', { className: "text-xs font-semibold text-gray-400 uppercase tracking-wider" }, "Status: ", renderStatusBadge(ticket.Status))
+                                                )
+                                            ),
+                                            h('div', { className: "bg-[#1A1C23] p-4 rounded border border-gray-800 mb-6" },
+                                                h('span', { className: "text-xs font-semibold text-[#FF7900] uppercase tracking-wider block mb-2" }, "Request / Question"),
+                                                h('p', { className: "text-sm text-gray-300 leading-relaxed font-mono whitespace-pre-wrap" }, ticket.Question)
+                                            ),
+                                            h('div', { className: "grid grid-cols-2 md:grid-cols-4 gap-y-6 gap-x-4 text-sm" },
+                                                [
+                                                    ["Enquiry Type", ticket["Billing Enquiry Type"]],
+                                                    ["Creator", ticket.Creator],
+                                                    ["IC01", ticket.IC01],
+                                                    ["CR Reference", ticket["Related Credit Request Ref. No."]],
+                                                    ["Created Date", ticket["Created Date"]],
+                                                    ["Closed Date", ticket["Closed Date"]],
+                                                    ["Invoice Number", ticket["Invoice Number"]],
+                                                    ["Order Number", ticket["Order Number"]],
+                                                    ["Installer ID", ticket["Installed Offer ID"]],
+                                                    ["Order Type", ticket["Order Type"]],
+                                                    ["BAN", ticket.BAN],
+                                                    ["Additional BANs", ticket["Additional BANs"]],
+                                                    ["Sales Region", ticket["Sales Region"]],
+                                                    ["Sales Country", ticket["Sales Country"]]
+                                                ].map(([lbl, val]) =>
+                                                    h('div', { key: lbl },
+                                                        h('span', { className: "block text-xs text-gray-500 mb-1" }, lbl),
+                                                        h('span', { className: `text-white ${lbl === 'BAN' ? 'font-mono' : ''}` }, val)
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    );
+                                })
+                            ),
+
+                            filteredTickets.length > 0 && h('div', { className: "flex items-center justify-between p-4 bg-[#16181D] border-t border-gray-800 text-sm" },
+                                h('div', { className: "text-gray-400" },
+                                    "Showing ",
+                                    h('span', { className: "text-white font-medium" }, (listPage - 1) * ITEMS_PER_PAGE + 1),
+                                    " to ",
+                                    h('span', { className: "text-white font-medium" }, Math.min(listPage * ITEMS_PER_PAGE, filteredTickets.length)),
+                                    " of ",
+                                    h('span', { className: "text-white font-medium" }, filteredTickets.length),
+                                    " tickets"
+                                ),
+                                h('div', { className: "flex items-center gap-2" },
+                                    h('button', {
+                                        onClick: () => setListPage(p => Math.max(1, p - 1)),
+                                        disabled: listPage === 1,
+                                        className: "p-1 rounded bg-[#1F2228] text-gray-400 hover:text-white hover:bg-[#2A2E35] disabled:opacity-50 border border-gray-700"
+                                    }, h(ChevronLeft, { className: "w-5 h-5" })),
+                                    h('span', { className: "text-gray-500 text-sm px-2" }, `Page ${listPage} of ${totalListPages}`),
+                                    h('button', {
+                                        onClick: () => setListPage(p => Math.min(totalListPages, p + 1)),
+                                        disabled: listPage === totalListPages,
+                                        className: "p-1 rounded bg-[#1F2228] text-gray-400 hover:text-white hover:bg-[#2A2E35] disabled:opacity-50 border border-gray-700"
+                                    }, h(ChevronRight, { className: "w-5 h-5" }))
+                                )
+                            )
+                        )
+                    ),
+
+                    // FLIP CARDS VIEW
+                    ['categories', 'subtypes', 'customers', 'creators'].includes(activeTab) && h('div', { className: "flex flex-col flex-1" },
+                        h('div', { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-6" },
+                            paginatedCards.length === 0
+                                ? h('div', { className: "col-span-full text-center py-10 text-gray-500 bg-[#1F2228] border border-gray-800 rounded" }, "No results found.")
+                                : paginatedCards.map(([title, data]) =>
+                                    h(FlipCard, { key: title, title, data, activeTab, handleDrillDown })
+                                )
+                        ),
+                        totalCardPages > 1 && h('div', { className: "flex items-center justify-between p-4 mb-6 bg-[#1F2228] border border-gray-800 rounded text-sm" },
+                            h('div', { className: "text-gray-400" },
+                                "Showing ",
+                                h('span', { className: "text-white font-medium" }, (cardPage - 1) * CARDS_PER_PAGE + 1),
+                                " to ",
+                                h('span', { className: "text-white font-medium" }, Math.min(cardPage * CARDS_PER_PAGE, currentFilteredCards.length)),
+                                " of ",
+                                h('span', { className: "text-white font-medium" }, currentFilteredCards.length),
+                                " items"
+                            ),
+                            h('div', { className: "flex items-center gap-2" },
+                                h('button', {
+                                    onClick: () => setCardPage(p => Math.max(1, p - 1)),
+                                    disabled: cardPage === 1,
+                                    className: "p-1 rounded bg-[#16181D] text-gray-400 hover:text-white hover:bg-[#2A2E35] disabled:opacity-50 border border-gray-700"
+                                }, h(ChevronLeft, { className: "w-5 h-5" })),
+                                h('span', { className: "text-gray-500 text-sm px-2" }, `Page ${cardPage} of ${totalCardPages}`),
+                                h('button', {
+                                    onClick: () => setCardPage(p => Math.min(totalCardPages, p + 1)),
+                                    disabled: cardPage === totalCardPages,
+                                    className: "p-1 rounded bg-[#16181D] text-gray-400 hover:text-white hover:bg-[#2A2E35] disabled:opacity-50 border border-gray-700"
+                                }, h(ChevronRight, { className: "w-5 h-5" }))
+                            )
+                        ),
+                        (activeTab === 'categories' || activeTab === 'subtypes') && currentFilteredCards.length > 0 &&
+                        h(InteractivePieChart, { data: currentFilteredCards, baseTickets, chartType: activeTab })
+                    )
+                )
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(h(App));
+    })();
+    </script>
+</body>
+</html>

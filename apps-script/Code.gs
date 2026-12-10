@@ -28,7 +28,7 @@ const SEED = [
    '', 'Orders', 'live', 'brass'],
   ['cara-tickets', 3, 'CARA Tickets dashboard',
    'CARA tickets in one view: what is open, who opened it and how long it has been waiting.',
-   '', 'Tickets', 'live', 'violet']
+   'https://nycollasprobst.github.io/Cards-site/cara-tickets/', 'Tickets', 'live', 'violet']
 ];
 
 const STATUSES = ['live', 'beta', 'maintenance'];

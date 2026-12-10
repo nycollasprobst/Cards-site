@@ -22,7 +22,7 @@ window.DEFAULT_LINES = [
   {
     id: 'cara-tickets', logo: window.DEFAULT_LOGOS['cara-tickets'], order: 3, title: 'CARA Tickets dashboard',
     description: 'CARA tickets in one view: what is open, who opened it and how long it has been waiting.',
-    url: '', category: 'Tickets', status: 'live', color: 'violet', newTab: true, hidden: false, opens: 0
+    url: 'https://nycollasprobst.github.io/Cards-site/cara-tickets/', category: 'Tickets', status: 'live', color: 'violet', newTab: true, hidden: false, opens: 0
   }
 ];
 
