@@ -223,7 +223,9 @@ kbd {
 .cat { margin-top: 3px; font-size: .86rem; color: var(--ink-3); font-weight: 500; }
 .desc-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s var(--ease); }
 .desc { min-height: 0; overflow: hidden; margin: 0; color: var(--ink-2); font-size: .9rem; line-height: 1.5; opacity: 0; transform: translateY(4px); transition: opacity .25s, transform .45s var(--ease); }
-.desc span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; padding-top: 10px; }
+.desc-in { padding-top: 10px; }
+.desc-in p { margin: 0; }
+.desc-in p + p { margin-top: 8px; }
 .line.is-hot .desc-wrap, .line:focus-visible .desc-wrap { grid-template-rows: 1fr; }
 .line.is-hot .desc, .line:focus-visible .desc { opacity: 1; transform: none; transition-delay: .05s; }
 

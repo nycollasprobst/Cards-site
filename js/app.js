@@ -31,6 +31,13 @@
       ? `<span class="${cls} has-logo" aria-hidden="true"><img src="${esc(lg)}" alt="" loading="lazy" decoding="async"></span>`
       : `<span class="${cls}" aria-hidden="true">${esc(initials(l.title))}</span>`;
   }
+  // Keeps the line breaks typed in the description: a blank line starts a new paragraph,
+  // a single line break stays a line break.
+  function descHTML(text) {
+    const t = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if (!t) return '<p>No description yet.</p>';
+    return t.split(/\n\s*\n+/).map(par => '<p>' + esc(par.trim()).replace(/\n/g, '<br>') + '</p>').join('');
+  }
   function initials(t) {
     const w = String(t || '').split(/[\s\-–_/]+/).filter(x => /^[\p{L}\p{N}]/u.test(x));
     return ((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase();
@@ -97,7 +104,7 @@
       <div class="line-body">
         <h3>${esc(l.title)}</h3>
         ${l.category ? `<span class="cat">${esc(l.category)}</span>` : ''}
-        <div class="desc-wrap"><p class="desc"><span>${esc(l.description || 'No description yet.')}</span></p></div>
+        <div class="desc-wrap"><div class="desc"><div class="desc-in">${descHTML(l.description)}</div></div></div>
         <div class="line-foot">
           <span class="host">${esc(host)}</span>
           ${opensText ? `<span class="opens">${esc(opensText)}</span>` : '<span class="opens"></span>'}
