@@ -151,7 +151,7 @@ kbd {
   background: var(--surface); box-shadow: var(--shadow-1);
   color: var(--ink); text-decoration: none; overflow: hidden;
   transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
-  transform-origin: 50% 0;
+  transform-origin: var(--ox, 50%) 0;
   scale: 1; translate: 0 0;
   transition: transform .45s var(--ease), scale .45s var(--ease), translate .45s var(--ease),
               box-shadow .35s var(--ease), border-color .25s, opacity .3s;
@@ -172,17 +172,17 @@ kbd {
 }
 .line.is-hot {
   z-index: 5;
-  scale: 1.07; translate: 0 -6px;
-  box-shadow: 0 4px 8px -4px rgba(16, 24, 40, .08), 0 30px 60px -18px rgba(16, 24, 40, .28);
+  scale: 1.2; translate: 0 -14px;
+  box-shadow: 0 6px 12px -6px rgba(16, 24, 40, .1), 0 40px 80px -24px rgba(16, 24, 40, .38);
   border-color: color-mix(in srgb, var(--c) 28%, var(--line));
   transition: transform .15s linear, scale .5s var(--ease), translate .5s var(--ease),
               box-shadow .4s var(--ease), border-color .25s, opacity .3s;
 }
 /* the other cards step back a little so the one under the pointer stands out */
-.lines:has(.line.is-hot) .line:not(.is-hot):not(.add) { opacity: .6; }
+.lines:has(.line.is-hot) .line:not(.is-hot):not(.add) { opacity: .45; scale: .97; }
 .line.is-hot::before { opacity: 1; }
 .line.is-hot::after { transform: scaleX(1); }
-.line.is-hot.is-pressed { scale: 1.05; transition: scale .12s var(--ease); }
+.line.is-hot.is-pressed { scale: 1.17; transition: scale .12s var(--ease); }
 .line[aria-disabled="true"] { cursor: default; }
 .line[aria-disabled="true"] .tile { filter: saturate(.35); opacity: .8; }
 

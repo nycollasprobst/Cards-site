@@ -170,7 +170,11 @@
 
   els.grid.addEventListener('pointerover', e => {
     const el = cardFrom(e); if (!el || el.contains(e.relatedTarget)) return;
-    if (e.pointerType !== 'touch') el.classList.add('is-hot');
+    if (e.pointerType === 'touch') return;
+    // grow from the side that keeps the card inside the grid: left column grows right, right column grows left
+    const g = els.grid.getBoundingClientRect(), r = el.getBoundingClientRect();
+    el.style.setProperty('--ox', r.left - g.left < 8 ? '0%' : g.right - r.right < 8 ? '100%' : '50%');
+    el.classList.add('is-hot');
   });
   els.grid.addEventListener('pointerout', e => {
     const el = cardFrom(e); if (!el || el.contains(e.relatedTarget)) return;
@@ -188,7 +192,12 @@
   });
   els.grid.addEventListener('pointerdown', e => { const el = cardFrom(e); if (el) el.classList.add('is-pressed'); });
   els.grid.addEventListener('pointerup', e => { const el = cardFrom(e); if (el) el.classList.remove('is-pressed'); });
-  els.grid.addEventListener('focusin', e => { const el = cardFrom(e); if (el && el.matches(':focus-visible')) el.classList.add('is-hot'); });
+  els.grid.addEventListener('focusin', e => {
+    const el = cardFrom(e); if (!el || !el.matches(':focus-visible')) return;
+    const g = els.grid.getBoundingClientRect(), r = el.getBoundingClientRect();
+    el.style.setProperty('--ox', r.left - g.left < 8 ? '0%' : g.right - r.right < 8 ? '100%' : '50%');
+    el.classList.add('is-hot');
+  });
   els.grid.addEventListener('focusout', e => { const el = cardFrom(e); if (el && !el.matches(':hover')) cool(el); });
 
   function activate(el) {
