@@ -10,7 +10,14 @@ const DEV_KEY = 'change-this-key';      // <- SUA SENHA DE DESENVOLVEDOR (troque
 const SHEET_NAME = 'Tools';
 
 const HEAD = ['id', 'order', 'title', 'description', 'url', 'category', 'status', 'color',
-              'newTab', 'hidden', 'opens', 'lastOpened', 'createdAt', 'updatedAt'];
+              'newTab', 'hidden', 'opens', 'lastOpened', 'createdAt', 'updatedAt', 'logo'];
+
+/* Starting logos (SVG, base64). */
+const SEED_LOGOS = {
+  'ame-ledger': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTUiIGZpbGw9IiMwMDAiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxMi41IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTE2IDE2VjVhMTEgMTEgMCAwIDEgMTEgMTF6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTE2IDE2aDExYTExIDExIDAgMCAxLTExIDExeiIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0xNiAxNlYyN0ExMSAxMSAwIDAgMSA1IDE2eiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xNiAxNkg1QTExIDExIDAgMCAxIDE2IDV6IiBmaWxsPSIjZDgxZTEzIi8+PC9zdmc+',
+  'expired-rtdd': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTUiIGZpbGw9IiMxNjE4MUQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxMi41IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTE2IDE2VjVhMTEgMTEgMCAwIDEgOS41MyAxNi41eiIgZmlsbD0iI0YyQTUxNiIvPjxwYXRoIGQ9Ik0xNiAxNlY3LjIiIHN0cm9rZT0iIzE2MTgxRCIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xNiAxNmw1LjYgMy4yIiBzdHJva2U9IiMxNjE4MUQiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxLjkiIGZpbGw9IiMxNjE4MUQiLz48Y2lyY2xlIGN4PSIyNi4yIiBjeT0iNS44IiByPSI0LjQiIGZpbGw9IiNFNTM5MkEiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz48cGF0aCBkPSJNMjYuMiAzLjl2Mi40IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIyNi4yIiBjeT0iNy45IiByPSIuODUiIGZpbGw9IiNmZmYiLz48L3N2Zz4=',
+  'cara-tickets': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgdHJhbnNmb3JtPSJyb3RhdGUoLTEyIDE2IDE2KSB0cmFuc2xhdGUoMS41IC0zLjIpIj48cGF0aCBkPSJNNyA4SDI1YTMgMyAwIDAgMSAzIDNWMTMuNWEyLjUgMi41IDAgMCAwIDAgNVYyMWEzIDMgMCAwIDEtMyAzSDdhMyAzIDAgMCAxLTMtM1YxOC41YTIuNSAyLjUgMCAwIDAgMC01VjExYTMgMyAwIDAgMSAzLTN6IiBmaWxsPSIjQ0ZDM0ZBIi8+PC9nPjxnIHRyYW5zZm9ybT0icm90YXRlKC02IDE2IDE2KSB0cmFuc2xhdGUoMCAyLjIpIj48cGF0aCBkPSJNNyA4SDI1YTMgMyAwIDAgMSAzIDNWMTMuNWEyLjUgMi41IDAgMCAwIDAgNVYyMWEzIDMgMCAwIDEtMyAzSDdhMyAzIDAgMCAxLTMtM1YxOC41YTIuNSAyLjUgMCAwIDAgMC01VjExYTMgMyAwIDAgMSAzLTN6IiBmaWxsPSIjNkE0N0U2Ii8+PHBhdGggZD0iTTIxLjIgMTAuNlYyMS40IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtZGFzaGFycmF5PSIxLjYgMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cmVjdCB4PSI4IiB5PSIxMiIgd2lkdGg9IjkuNSIgaGVpZ2h0PSIyLjIiIHJ4PSIxLjEiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI4IiB5PSIxNi4yIiB3aWR0aD0iNiIgaGVpZ2h0PSIyLjIiIHJ4PSIxLjEiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjciLz48L2c+PC9zdmc+'
+};
 
 const SEED = [
   ['ame-ledger', 1, 'AME Ledger',
@@ -75,6 +82,10 @@ function saveLine(line) {
   if (!title) throw new Error('Give the tool a name.');
   const url = clip(line.url, 500);
   if (url && !/^https?:\/\//i.test(url)) throw new Error('The link must start with https:// or http://');
+  const logo = String(line.logo || '');
+  if (logo && !/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+\/=]+$/.test(logo) && !/^https:\/\/\S+$/.test(logo))
+    throw new Error('The logo must be an uploaded image.');
+  if (logo.length > 45000) throw new Error('The logo is too large. Use a smaller image.');
 
   const sh = sheet();
   const rows = sh.getDataRange().getValues();
@@ -98,7 +109,8 @@ function saveLine(line) {
     opens: prev ? prev.opens : 0,
     lastOpened: prev ? prev.lastOpened : '',
     createdAt: prev ? prev.createdAt : now,
-    updatedAt: now
+    updatedAt: now,
+    logo: logo
   };
   const row = HEAD.map(h => obj[h]);
   if (rowIdx > 0) sh.getRange(rowIdx + 1, 1, 1, HEAD.length).setValues([row]);
@@ -158,10 +170,21 @@ function sheet() {
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
     sh.setFrozenRows(1);
     // createdAt stays empty for the starting tools so they don't get the "New" badge
-    const rows = SEED.map(s => s.concat([true, false, 0, '', '', '']));
+    const rows = SEED.map(s => s.concat([true, false, 0, '', '', '', SEED_LOGOS[s[0]] || '']));
     sh.getRange(2, 1, rows.length, HEAD.length).setValues(rows);
     sh.getRange('D:D').setWrap(true);
     sh.autoResizeColumns(1, HEAD.length);
+  } else if (sh.getLastColumn() < HEAD.length) {
+    // sheet made by an older version: add the missing columns and the starting logos
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    const n = sh.getLastRow() - 1;
+    if (n > 0) {
+      const li = HEAD.indexOf('logo') + 1;
+      const ids = sh.getRange(2, 1, n, 1).getValues();
+      const logos = sh.getRange(2, li, n, 1).getValues();
+      ids.forEach((r, i) => { if (!logos[i][0] && SEED_LOGOS[r[0]]) logos[i][0] = SEED_LOGOS[r[0]]; });
+      sh.getRange(2, li, n, 1).setValues(logos);
+    }
   }
   return sh;
 }
@@ -181,7 +204,7 @@ function toObj(r) {
   o.newTab = !(o.newTab === false || String(o.newTab).toLowerCase() === 'false');
   o.hidden = o.hidden === true || String(o.hidden).toLowerCase() === 'true';
   ['createdAt', 'updatedAt', 'lastOpened'].forEach(k => { if (o[k] instanceof Date) o[k] = o[k].toISOString(); });
-  ['title', 'description', 'url', 'category', 'status', 'color'].forEach(k => { o[k] = o[k] == null ? '' : String(o[k]); });
+  ['title', 'description', 'url', 'category', 'status', 'color', 'logo'].forEach(k => { o[k] = o[k] == null ? '' : String(o[k]); });
   return o;
 }
 

@@ -119,6 +119,20 @@
         <span>Name</span>
         <input name="title" maxlength="60" required placeholder="e.g. AME Ledger">
       </label>
+      <div class="field">
+        <span>Logo</span>
+        <div class="logo-pick" id="logoPick">
+          <span id="logoPreview"></span>
+          <div class="logo-pick-text">
+            <div class="logo-pick-btns">
+              <button class="btn btn-sm" type="button" id="logoUpload">Upload logo</button>
+              <button class="btn btn-sm btn-ghost" type="button" id="logoRemove">Remove</button>
+            </div>
+            <small id="logoNote">PNG, JPG, SVG or WebP. Square images look best. You can also drop the file here.</small>
+          </div>
+          <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden>
+        </div>
+      </div>
       <label class="field">
         <span>Link</span>
         <input name="url" type="url" inputmode="url" placeholder="https://…">

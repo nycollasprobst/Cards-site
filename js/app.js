@@ -23,6 +23,14 @@
   const color = k => COLORS[k] || COLORS.blue;
   const isNew = l => l.createdAt && (Date.now() - new Date(l.createdAt).getTime()) < 14 * 864e5;
   const STATUS = { live: 'Live', beta: 'Beta', maintenance: 'Under maintenance' };
+  // A tool's logo: the uploaded one, or the starting logo for the first three tools
+  const logoOf = l => (l.logo === undefined ? ((window.DEFAULT_LOGOS || {})[l.id] || '') : (l.logo || ''));
+  function tileHTML(l, cls) {
+    const lg = logoOf(l);
+    return lg
+      ? `<span class="${cls} has-logo" aria-hidden="true"><img src="${esc(lg)}" alt="" loading="lazy" decoding="async"></span>`
+      : `<span class="${cls}" aria-hidden="true">${esc(initials(l.title))}</span>`;
+  }
   function initials(t) {
     const w = String(t || '').split(/[\s\-–_/]+/).filter(x => /^[\p{L}\p{N}]/u.test(x));
     return ((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase();
@@ -83,7 +91,7 @@
         style="--i:${i};--c:${c.main};--c-soft:${c.soft}"
         aria-label="${esc(l.title)}${has ? (l.newTab === false ? '' : ', opens in a new tab') : ', coming soon'}">
       <div class="line-top">
-        <span class="tile" aria-hidden="true">${esc(initials(l.title))}</span>
+        ${tileHTML(l, 'tile')}
         <div class="top-meta">${badges}<span class="status ${status}"><i></i>${esc(statusText)}</span></div>
       </div>
       <div class="line-body">
@@ -254,7 +262,7 @@
 
   /* ---------- shared with dev.js ---------- */
   window.SB = {
-    S, render, toast, load, color, hostOf, esc, initials,
+    S, render, toast, load, color, hostOf, esc, initials, logoOf, tileHTML,
     setDev(on) { S.dev = !!on; render(); }
   };
 

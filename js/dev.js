@@ -14,8 +14,10 @@
     listView: $('#drawerList'), list: $('#devList'), add: $('#addLine'), lock: $('#lockDev'), modeNote: $('#modeNote'),
     form: $('#editForm'), formTitle: $('#formTitle'), back: $('#backToList'), cancel: $('#cancelEdit'), save: $('#saveLine'),
     del: $('#deleteLine'), confirm: $('#confirmDelete'), confirmName: $('#confirmName'), keep: $('#keepLine'), really: $('#reallyDelete'),
-    formError: $('#formError'), swatches: $('#swatches'), descCount: $('#descCount'), catList: $('#catList')
+    formError: $('#formError'), swatches: $('#swatches'), descCount: $('#descCount'), catList: $('#catList'),
+    logoPick: $('#logoPick'), logoPreview: $('#logoPreview'), logoUpload: $('#logoUpload'), logoRemove: $('#logoRemove'), logoFile: $('#logoFile'), logoNote: $('#logoNote')
   };
+  let logoVal = '';   // data URL of the logo being edited ('' = initials)
   let editingId = null;
   let lastFocus = null;
 
@@ -97,7 +99,7 @@
       const sub = [l.category, l.url ? SB.hostOf(l.url) : 'No link yet'].filter(Boolean).join(', ');
       return `<li class="dev-item${l.hidden ? ' is-hidden' : ''}" draggable="true" data-id="${esc(l.id)}">
         <button class="handle" type="button" aria-label="Move ${esc(l.title)}. Use the up and down arrow keys.">${ICON.grip}</button>
-        <span class="sw" style="background:${c.soft};color:${c.main}">${esc(SB.initials(l.title))}</span>
+        ${SB.logoOf(l) ? `<span class="sw has-logo"><img src="${esc(SB.logoOf(l))}" alt=""></span>` : `<span class="sw" style="background:${c.soft};color:${c.main}">${esc(SB.initials(l.title))}</span>`}
         <div class="dev-main"><div class="dev-title">${esc(l.title)}${l.hidden ? ' <span class="badge hidden-b">Hidden</span>' : ''}</div><div class="dev-sub">${esc(sub)}</div></div>
         <button class="icon-btn" type="button" data-act="hide" aria-label="${l.hidden ? 'Show' : 'Hide'} ${esc(l.title)}" title="${l.hidden ? 'Show on the public page' : 'Hide from the public page'}">${l.hidden ? ICON.eyeOff : ICON.eye}</button>
         <button class="icon-btn" type="button" data-act="edit" aria-label="Edit ${esc(l.title)}" title="Edit">${ICON.edit}</button>
@@ -192,11 +194,65 @@
     f.querySelector(`input[name=color][value="${col}"]`).checked = true;
     el.catList.innerHTML = [...new Set(SB.S.lines.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
     el.del.hidden = !l; el.confirm.hidden = true; el.formError.hidden = true;
+    logoVal = l ? SB.logoOf(l) : '';
+    drawLogo();
     count();
     el.listView.hidden = true; f.hidden = false;
     f.scrollTop = 0;
     setTimeout(() => f.elements.title.focus(), 30);
   }
+  /* ---------- logo ---------- */
+  const LOGO_DEFAULT_NOTE = el.logoNote.textContent;
+  function drawLogo() {
+    const f = el.form;
+    const c = SB.color((f.querySelector('input[name=color]:checked') || {}).value);
+    const fake = { id: '__preview', title: f.elements.title.value || '?', logo: logoVal };
+    el.logoPreview.innerHTML = SB.tileHTML(fake, 'tile');
+    const t = el.logoPreview.firstElementChild;
+    if (t && !logoVal) { t.style.background = c.soft; t.style.color = c.main; }
+    el.logoRemove.hidden = !logoVal;
+    el.logoUpload.textContent = logoVal ? 'Change logo' : 'Upload logo';
+  }
+  function loadImg(src) {
+    return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('That file isn’t an image the browser can read.')); i.src = src; });
+  }
+  function readAs(file) {
+    return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+  }
+  // Keeps the logo small enough to live in one spreadsheet cell: SVGs stay as they are when small,
+  // everything else is redrawn at 160×160.
+  async function processLogo(file) {
+    if (!file || !/^image\//.test(file.type)) throw new Error('Choose an image file (PNG, JPG, SVG or WebP).');
+    if (file.size > 8 * 1024 * 1024) throw new Error('That image is over 8 MB. Choose a smaller one.');
+    const url = await readAs(file);
+    if (file.type === 'image/svg+xml' && url.length < 40000) return url;
+    const img = await loadImg(url);
+    const S = 160, cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const ctx = cv.getContext('2d');
+    const w = img.naturalWidth || S, h = img.naturalHeight || S, k = Math.min(S / w, S / h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k);
+    let out = cv.toDataURL('image/png');
+    if (out.length > 40000) out = cv.toDataURL('image/webp', .9);
+    if (out.length > 40000) out = cv.toDataURL('image/jpeg', .85);
+    if (out.length > 44000) throw new Error('That logo is too detailed to store. Try a simpler or smaller image.');
+    return out;
+  }
+  async function takeLogo(file) {
+    el.logoNote.textContent = 'Preparing the logo…';
+    try { logoVal = await processLogo(file); drawLogo(); el.logoNote.textContent = LOGO_DEFAULT_NOTE; }
+    catch (err) { el.logoNote.textContent = err.message; }
+  }
+  el.logoUpload.addEventListener('click', () => el.logoFile.click());
+  el.logoFile.addEventListener('change', () => { if (el.logoFile.files[0]) takeLogo(el.logoFile.files[0]); el.logoFile.value = ''; });
+  el.logoRemove.addEventListener('click', () => { logoVal = ''; drawLogo(); });
+  ['dragenter', 'dragover'].forEach(t => el.logoPick.addEventListener(t, e => { e.preventDefault(); el.logoPick.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(t => el.logoPick.addEventListener(t, () => el.logoPick.classList.remove('drag')));
+  el.logoPick.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) takeLogo(f); });
+  el.form.elements.title.addEventListener('input', () => { if (!logoVal) drawLogo(); });
+  el.swatches.addEventListener('change', () => { if (!logoVal) drawLogo(); });
+
   function count() { el.descCount.textContent = el.form.elements.description.value.length + '/160'; }
   el.form.elements.description.addEventListener('input', count);
   el.back.addEventListener('click', showList);
@@ -224,7 +280,8 @@
       status: f.elements.status.value,
       color: (f.querySelector('input[name=color]:checked') || {}).value || 'blue',
       newTab: f.elements.newTab.value !== 'false',
-      hidden: f.elements.hidden.checked
+      hidden: f.elements.hidden.checked,
+      logo: logoVal
     });
     el.save.disabled = true; el.save.textContent = 'Saving…'; el.formError.hidden = true;
     try {
