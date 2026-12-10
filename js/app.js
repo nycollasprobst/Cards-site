@@ -153,7 +153,8 @@
       <div class="line-foot"><div class="bar-s" style="width:45%;height:10px"></div></div></div></div></div>`).join('');
   }
 
-  const syncNote = t => { els.sync.textContent = t; };
+  // Only shown when something needs attention (local mode, spreadsheet unreachable)
+  const syncNote = t => { els.sync.textContent = t; els.sync.hidden = !t; };
 
   /* ---------- data ---------- */
   async function load(quiet) {
@@ -167,7 +168,7 @@
       const changed = JSON.stringify(lines) !== JSON.stringify(S.lines);
       S.lines = lines;
       if (changed || S.firstPaint) render();
-      syncNote(API.isLocal ? 'Local mode: changes stay in this browser until the spreadsheet is connected.' : 'Up to date');
+      syncNote(API.isLocal ? 'Local mode: changes stay in this browser until the spreadsheet is connected.' : '');
     } catch (err) {
       console.error(err);
       if (!S.lines.length) { S.lines = (window.DEFAULT_LINES || []).slice(); render(); }

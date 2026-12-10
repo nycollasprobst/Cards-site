@@ -280,6 +280,12 @@ kbd {
 /* ---------- Footer ---------- */
 .foot { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; padding: 22px 0 30px; border-top: 1px solid #AFB5BE; color: #59616D; font-size: .82rem; }
 .foot p { margin: 0; }
+.foot { align-items: center; padding-right: 44px; } /* room for the gear in the corner */
+.foot-left { display: flex; flex-direction: column; gap: 4px; }
+.foot-sync { color: #8A3B12; }
+.credit { display: flex; align-items: center; gap: 6px; color: #3F4752; font-size: .84rem; white-space: nowrap; }
+.credit strong { color: #F07100; font-weight: 700; }
+.credit-logo { height: 20px; width: auto; transform: translateY(2px); }
 
 /* ---------- Developer gear (discreet, bottom-right corner) ---------- */
 .gear {
