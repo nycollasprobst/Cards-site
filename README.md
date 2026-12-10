@@ -1,6 +1,6 @@
 # Switchboard
 
-Página inicial com todos os seus dashboards e ferramentas de trabalho. Cada ferramenta é um card: passar o mouse mostra a descrição e liga um "cabo" da logo até o card; clicar abre a ferramenta.
+Página inicial com todos os seus dashboards e ferramentas de trabalho. Cada ferramenta é um card. Ao passar o mouse, o card se eleva, ganha a cor da ferramenta e se abre para mostrar a descrição; clicar abre a ferramenta.
 
 ```
 GitHub Pages (site)  ⇄  Apps Script (ponte)  ⇄  Google Sheets (lista de ferramentas)
@@ -44,13 +44,13 @@ O botão de edição não aparece para ninguém. Para abrir:
 
 Digite a `DEV_KEY`. O navegador lembra dela e passa a mostrar o botão **Manage tools**. Lá você:
 
-- **Add a tool**: nome, link, descrição curta (aparece ao passar o mouse, até 160 caracteres), área, status (Live, Beta, Under maintenance), cor do cabo e se abre em nova aba.
+- **Add a tool**: nome, link, descrição curta (aparece ao passar o mouse, até 160 caracteres), área, status (Live, Beta, Under maintenance), cor do ícone e se abre em nova aba.
 - Arrasta para mudar a ordem (ou usa as setas ↑ ↓ no ícone de arrastar).
 - Esconde um card do público com o ícone de olho, sem apagar.
 - Edita ou apaga.
 - **Lock developer mode** faz o navegador esquecer a chave.
 
-Card sem link mostra "Link coming soon" e não abre nada. É o caso do Expired RTDD e do CARA até você colocar os links.
+Card sem link mostra "Coming soon" e não abre nada. É o caso do Expired RTDD e do CARA até você colocar os links.
 
 ## 4. O que o site faz sozinho
 
@@ -68,9 +68,9 @@ Card sem link mostra "Link coming soon" e não abre nada. É o caso do Expired R
 index.html            página
 css/styles.css        visual
 js/config.js          URL do Apps Script
-js/defaults.js        ferramentas iniciais (modo local) e cores dos cabos
+js/defaults.js        ferramentas iniciais (modo local) e cores dos ícones
 js/api.js             conversa com o Apps Script
-js/app.js             cards, cabo, busca e atalhos
+js/app.js             cards, busca, filtros e atalhos
 js/dev.js             modo desenvolvedor
 apps-script/Code.gs   backend (cole no Apps Script)
 assets/logo.svg       logo

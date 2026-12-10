@@ -102,7 +102,7 @@
       const sub = [l.category, l.url ? SB.hostOf(l.url) : 'No link yet'].filter(Boolean).join(', ');
       return `<li class="dev-item${l.hidden ? ' is-hidden' : ''}" draggable="true" data-id="${esc(l.id)}">
         <button class="handle" type="button" aria-label="Move ${esc(l.title)}. Use the up and down arrow keys.">${ICON.grip}</button>
-        <span class="sw" style="background:${c.main}"></span>
+        <span class="sw" style="background:${c.soft};color:${c.main}">${esc(SB.initials(l.title))}</span>
         <div class="dev-main"><div class="dev-title">${esc(l.title)}${l.hidden ? ' <span class="badge hidden-b">Hidden</span>' : ''}</div><div class="dev-sub">${esc(sub)}</div></div>
         <button class="icon-btn" type="button" data-act="hide" aria-label="${l.hidden ? 'Show' : 'Hide'} ${esc(l.title)}" title="${l.hidden ? 'Show on the public page' : 'Hide from the public page'}">${l.hidden ? ICON.eyeOff : ICON.eye}</button>
         <button class="icon-btn" type="button" data-act="edit" aria-label="Edit ${esc(l.title)}" title="Edit">${ICON.edit}</button>
@@ -193,7 +193,7 @@
     f.elements.newTab.value = l && l.newTab === false ? 'false' : 'true';
     f.elements.hidden.checked = !!(l && l.hidden);
     const used = SB.S.lines.map(x => x.color);
-    const col = l ? (l.color || 'brass') : (Object.keys(COLORS).find(k => !used.includes(k)) || 'brass');
+    const col = l ? (l.color || 'blue') : (Object.keys(COLORS).find(k => !used.includes(k)) || 'blue');
     f.querySelector(`input[name=color][value="${col}"]`).checked = true;
     el.catList.innerHTML = [...new Set(SB.S.lines.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
     el.del.hidden = !l; el.confirm.hidden = true; el.formError.hidden = true;
@@ -227,7 +227,7 @@
       description: f.elements.description.value.trim(),
       category: f.elements.category.value.trim(),
       status: f.elements.status.value,
-      color: (f.querySelector('input[name=color]:checked') || {}).value || 'brass',
+      color: (f.querySelector('input[name=color]:checked') || {}).value || 'blue',
       newTab: f.elements.newTab.value !== 'false',
       hidden: f.elements.hidden.checked
     });

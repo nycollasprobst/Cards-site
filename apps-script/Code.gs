@@ -15,13 +15,13 @@ const HEAD = ['id', 'order', 'title', 'description', 'url', 'category', 'status'
 const SEED = [
   ['ame-ledger', 1, 'AME Ledger',
    'Weekly AME trackers. Upload the raw Excel export and the tables, totals and email-ready reports update on their own.',
-   'https://nycollasprobst.github.io/AME-ledger/', 'Billing', 'live', 'brass'],
+   'https://nycollasprobst.github.io/AME-ledger/', 'Billing', 'live', 'blue'],
   ['expired-rtdd', 2, 'Expired RTDD - Dashboard',
    'Orders past their RTDD: charge-up follow-ups, ODM replies and the orders still waiting for an answer.',
-   '', 'Orders', 'live', 'red'],
+   '', 'Orders', 'live', 'brass'],
   ['cara-tickets', 3, 'CARA Tickets dashboard',
    'CARA tickets in one view: what is open, who opened it and how long it has been waiting.',
-   '', 'Tickets', 'live', 'blue']
+   '', 'Tickets', 'live', 'violet']
 ];
 
 const STATUSES = ['live', 'beta', 'maintenance'];
@@ -92,7 +92,7 @@ function saveLine(line) {
     url: url,
     category: clip(line.category, 30),
     status: STATUSES.indexOf(line.status) >= 0 ? line.status : 'live',
-    color: COLORS.indexOf(line.color) >= 0 ? line.color : 'brass',
+    color: COLORS.indexOf(line.color) >= 0 ? line.color : 'blue',
     newTab: line.newTab !== false,
     hidden: !!line.hidden,
     opens: prev ? prev.opens : 0,

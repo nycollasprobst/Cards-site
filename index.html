@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Switchboard</title>
   <meta name="description" content="All of our work dashboards and tools in one place.">
-  <meta name="theme-color" content="#172130">
+  <meta name="theme-color" content="#F4F5F7">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,14 +19,10 @@
     <div class="wrap top-row">
       <button class="brand" id="brand" type="button" aria-label="Switchboard">
         <svg class="brand-mark" id="brandMark" viewBox="0 0 48 48" aria-hidden="true">
-          <rect x="1" y="1" width="46" height="46" rx="12" fill="#22314A"/>
-          <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" fill="none" stroke="#3A4C68"/>
-          <circle cx="15" cy="14" r="6.5" fill="#0F1824" stroke="#D4A84B" stroke-width="2.4"/>
-          <circle cx="33" cy="34" r="6.5" fill="#0F1824" stroke="#D4A84B" stroke-width="2.4"/>
-          <path d="M15 14 C 15 30, 33 18, 33 34" fill="none" stroke="#7A2418" stroke-width="5.4" stroke-linecap="round"/>
-          <path d="M15 14 C 15 30, 33 18, 33 34" fill="none" stroke="#E5533D" stroke-width="3.6" stroke-linecap="round"/>
-          <circle cx="15" cy="14" r="3" fill="#F1D48A"/>
-          <circle cx="33" cy="34" r="3" fill="#F1D48A"/>
+          <rect width="48" height="48" rx="12" fill="#16181D"/>
+          <path d="M15.5 15.5 C 15.5 27, 32.5 21, 32.5 32.5" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+          <circle cx="15.5" cy="15.5" r="4.6" fill="#FFFFFF"/>
+          <circle cx="32.5" cy="32.5" r="4.6" fill="#3D63F2"/>
         </svg>
         <span class="brand-name">Switchboard</span>
       </button>
@@ -48,11 +44,14 @@
   <main class="wrap">
     <section class="hero" aria-labelledby="greet">
       <p class="date" id="today"></p>
-      <h1 id="greet">Good morning. <span>Which line?</span></h1>
-      <p class="sub" id="sub">Loading your tools…</p>
+      <h1 id="greet">Good morning.</h1>
+      <p class="sub">Your dashboards and work tools, all in one place.</p>
     </section>
 
-    <nav class="chips" id="chips" aria-label="Filter by area" hidden></nav>
+    <div class="bar">
+      <nav class="chips" id="chips" aria-label="Filter by area"></nav>
+      <p class="hint" id="sub">Loading your tools…</p>
+    </div>
 
     <section id="lines" class="lines" aria-live="polite" aria-busy="true"></section>
 
@@ -66,14 +65,6 @@
     <p id="footNote">Missing a tool? Ask to have it connected here.</p>
     <p class="foot-sync" id="sync"></p>
   </footer>
-
-  <!-- The patch cord drawn from the logo to the card under the pointer -->
-  <svg class="cord-layer" id="cordLayer" aria-hidden="true">
-    <path class="cord-shadow" id="cordShadow"/>
-    <path class="cord-outline" id="cordOutline"/>
-    <path class="cord" id="cord"/>
-    <circle class="cord-plug" id="cordPlug" r="6"/>
-  </svg>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -152,7 +143,7 @@
         </label>
       </div>
       <fieldset class="field">
-        <legend>Cord colour</legend>
+        <legend>Colour</legend>
         <div class="swatches" id="swatches"></div>
       </fieldset>
       <div class="field-row">

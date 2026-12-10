@@ -1,10 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Switchboard">
-  <rect x="1" y="1" width="46" height="46" rx="12" fill="#22314A"/>
-  <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" fill="none" stroke="#3A4C68"/>
-  <circle cx="15" cy="14" r="6.5" fill="#0F1824" stroke="#D4A84B" stroke-width="2.4"/>
-  <circle cx="33" cy="34" r="6.5" fill="#0F1824" stroke="#D4A84B" stroke-width="2.4"/>
-  <path d="M15 14 C 15 30, 33 18, 33 34" fill="none" stroke="#7A2418" stroke-width="5.4" stroke-linecap="round"/>
-  <path d="M15 14 C 15 30, 33 18, 33 34" fill="none" stroke="#E5533D" stroke-width="3.6" stroke-linecap="round"/>
-  <circle cx="15" cy="14" r="3" fill="#F1D48A"/>
-  <circle cx="33" cy="34" r="3" fill="#F1D48A"/>
+  <rect width="48" height="48" rx="12" fill="#16181D"/>
+  <path d="M15.5 15.5 C 15.5 27, 32.5 21, 32.5 32.5" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="15.5" cy="15.5" r="4.6" fill="#FFFFFF"/>
+  <circle cx="32.5" cy="32.5" r="4.6" fill="#3D63F2"/>
 </svg>
