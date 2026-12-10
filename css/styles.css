@@ -285,7 +285,7 @@ kbd {
 .foot-sync { color: #8A3B12; }
 .credit { display: flex; align-items: center; gap: 6px; color: #3F4752; font-size: .84rem; white-space: nowrap; }
 .credit strong { color: #F07100; font-weight: 700; }
-.credit-logo { height: 20px; width: auto; transform: translateY(2px); }
+.credit-logo { height: 30px; width: auto; transform: translateY(3px); margin-left: 2px; }
 
 /* ---------- Developer gear (discreet, bottom-right corner) ---------- */
 .gear {
@@ -422,6 +422,7 @@ kbd {
   .chips { max-width: 100%; overflow-x: auto; }
   .hint { display: none; }
   .lines { padding-bottom: 40px; gap: 14px; }
+  .foot { padding-bottom: 64px; } /* keeps the credit clear of the gear */
   .field-row { grid-template-columns: 1fr; }
 }
 @media (hover: none), (max-width: 720px) {
