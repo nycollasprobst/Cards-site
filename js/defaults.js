@@ -17,7 +17,7 @@ window.DEFAULT_LINES = [
   {
     id: 'expired-rtdd', logo: window.DEFAULT_LOGOS['expired-rtdd'], order: 2, title: 'Expired RTDD - Dashboard',
     description: 'Orders past their RTDD: charge-up follow-ups, ODM replies and the orders still waiting for an answer.',
-    url: '', category: 'Orders', status: 'live', color: 'brass', newTab: true, hidden: false, opens: 0
+    url: 'https://nycollasprobst.github.io/Cards-site/expired-rtdd/', category: 'Orders', status: 'live', color: 'brass', newTab: true, hidden: false, opens: 0
   },
   {
     id: 'cara-tickets', logo: window.DEFAULT_LOGOS['cara-tickets'], order: 3, title: 'CARA Tickets dashboard',

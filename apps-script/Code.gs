@@ -25,7 +25,7 @@ const SEED = [
    'https://nycollasprobst.github.io/AME-ledger/', 'Billing', 'live', 'blue'],
   ['expired-rtdd', 2, 'Expired RTDD - Dashboard',
    'Orders past their RTDD: charge-up follow-ups, ODM replies and the orders still waiting for an answer.',
-   '', 'Orders', 'live', 'brass'],
+   'https://nycollasprobst.github.io/Cards-site/expired-rtdd/', 'Orders', 'live', 'brass'],
   ['cara-tickets', 3, 'CARA Tickets dashboard',
    'CARA tickets in one view: what is open, who opened it and how long it has been waiting.',
    'https://nycollasprobst.github.io/Cards-site/cara-tickets/', 'Tickets', 'live', 'violet']
