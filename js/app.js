@@ -64,7 +64,7 @@
       if (l.hidden && !S.dev) return false;
       if (S.cat !== 'all' && (l.category || 'Other') !== S.cat) return false;
       if (!q) return true;
-      return norm([l.title, l.description, l.category, hostOf(l.url)].join(' ')).includes(q);
+      return norm([l.title, l.description, l.category, l.developer, hostOf(l.url)].join(' ')).includes(q);
     });
   }
 
@@ -88,7 +88,10 @@
     const statusText = has ? STATUS[status] || 'Live' : 'Coming soon';
     const opens = Number(l.opens) || 0;
     const opensText = !has ? '' : opens === 0 ? '' : opens === 1 ? '1 open' : opens.toLocaleString('en-GB') + ' opens';
-    const host = has ? hostOf(l.url) : 'Link not added yet';
+    const dev = (l.developer || '').trim();
+    const footLeft = dev
+      ? `<span class="dev-by"><small>Developed by</small><span>${esc(dev)}</span></span>`
+      : `<span class="host">${has ? '' : 'Link not added yet'}</span>`;
     const tag = has ? 'a' : 'div';
     const attrs = has
       ? `href="${esc(l.url)}"${l.newTab === false ? '' : ' target="_blank" rel="noopener"'}`
@@ -106,7 +109,7 @@
         ${l.category ? `<span class="cat">${esc(l.category)}</span>` : ''}
         <div class="desc-wrap"><div class="desc"><div class="desc-in">${descHTML(l.description)}</div></div></div>
         <div class="line-foot">
-          <span class="host">${esc(host)}</span>
+          ${footLeft}
           ${opensText ? `<span class="opens">${esc(opensText)}</span>` : '<span class="opens"></span>'}
           ${has ? '<span class="go" aria-hidden="true">Open<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span>' : ''}
         </div>

@@ -42,7 +42,7 @@ No canto inferior direito da página há uma pequena engrenagem, quase transpare
 
 Na área de desenvolvedor você pode:
 
-- **Add a tool**: nome, logo (PNG, JPG, SVG ou WebP; sem logo, o card mostra as iniciais), link, descrição curta (aparece ao passar o mouse, até 160 caracteres), área, status (Live, Beta, Under maintenance), cor do ícone e se abre em nova aba.
+- **Add a tool**: nome, logo, "Developed by" (quem fez a ferramenta, aparece no rodapé do card), (PNG, JPG, SVG ou WebP; sem logo, o card mostra as iniciais), link, descrição curta (aparece ao passar o mouse, até 160 caracteres), área, status (Live, Beta, Under maintenance), cor do ícone e se abre em nova aba.
 - Arrasta para mudar a ordem (ou usa as setas ↑ ↓ no ícone de arrastar).
 - Esconde um card do público com o ícone de olho, sem apagar.
 - Edita ou apaga.

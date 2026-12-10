@@ -10,7 +10,7 @@ const DEV_KEY = 'change-this-key';      // <- SUA SENHA DE DESENVOLVEDOR (troque
 const SHEET_NAME = 'Tools';
 
 const HEAD = ['id', 'order', 'title', 'description', 'url', 'category', 'status', 'color',
-              'newTab', 'hidden', 'opens', 'lastOpened', 'createdAt', 'updatedAt', 'logo'];
+              'newTab', 'hidden', 'opens', 'lastOpened', 'createdAt', 'updatedAt', 'logo', 'developer'];
 
 /* Starting logos (SVG, base64). */
 const SEED_LOGOS = {
@@ -110,7 +110,8 @@ function saveLine(line) {
     lastOpened: prev ? prev.lastOpened : '',
     createdAt: prev ? prev.createdAt : now,
     updatedAt: now,
-    logo: logo
+    logo: logo,
+    developer: clip(line.developer, 60)
   };
   const row = HEAD.map(h => obj[h]);
   if (rowIdx > 0) sh.getRange(rowIdx + 1, 1, 1, HEAD.length).setValues([row]);
@@ -170,7 +171,7 @@ function sheet() {
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
     sh.setFrozenRows(1);
     // createdAt stays empty for the starting tools so they don't get the "New" badge
-    const rows = SEED.map(s => s.concat([true, false, 0, '', '', '', SEED_LOGOS[s[0]] || '']));
+    const rows = SEED.map(s => s.concat([true, false, 0, '', '', '', SEED_LOGOS[s[0]] || '', 'Nycollas Probst']));
     sh.getRange(2, 1, rows.length, HEAD.length).setValues(rows);
     sh.getRange('D:D').setWrap(true);
     sh.autoResizeColumns(1, HEAD.length);
@@ -184,6 +185,11 @@ function sheet() {
       const logos = sh.getRange(2, li, n, 1).getValues();
       ids.forEach((r, i) => { if (!logos[i][0] && SEED_LOGOS[r[0]]) logos[i][0] = SEED_LOGOS[r[0]]; });
       sh.getRange(2, li, n, 1).setValues(logos);
+      // the three starting tools were built by Nycollas: fill "Developed by" if it's empty
+      const di = HEAD.indexOf('developer') + 1;
+      const devs = sh.getRange(2, di, n, 1).getValues();
+      ids.forEach((r, i) => { if (!devs[i][0] && SEED_LOGOS[r[0]]) devs[i][0] = 'Nycollas Probst'; });
+      sh.getRange(2, di, n, 1).setValues(devs);
     }
   }
   return sh;
@@ -204,7 +210,7 @@ function toObj(r) {
   o.newTab = !(o.newTab === false || String(o.newTab).toLowerCase() === 'false');
   o.hidden = o.hidden === true || String(o.hidden).toLowerCase() === 'true';
   ['createdAt', 'updatedAt', 'lastOpened'].forEach(k => { if (o[k] instanceof Date) o[k] = o[k].toISOString(); });
-  ['title', 'description', 'url', 'category', 'status', 'color', 'logo'].forEach(k => { o[k] = o[k] == null ? '' : String(o[k]); });
+  ['title', 'description', 'url', 'category', 'status', 'color', 'logo', 'developer'].forEach(k => { o[k] = o[k] == null ? '' : String(o[k]); });
   return o;
 }
 

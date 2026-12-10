@@ -185,6 +185,7 @@
     f.elements.title.value = l ? l.title : '';
     f.elements.url.value = l ? (l.url || '') : '';
     f.elements.description.value = l ? (l.description || '') : '';
+    f.elements.developer.value = l ? (l.developer || '') : '';
     f.elements.category.value = l ? (l.category || '') : '';
     f.elements.status.value = l ? (l.status || 'live') : 'live';
     f.elements.newTab.value = l && l.newTab === false ? 'false' : 'true';
@@ -276,6 +277,7 @@
       id: editingId || slug(title),
       title, url,
       description: f.elements.description.value.trim(),
+      developer: f.elements.developer.value.trim(),
       category: f.elements.category.value.trim(),
       status: f.elements.status.value,
       color: (f.querySelector('input[name=color]:checked') || {}).value || 'blue',

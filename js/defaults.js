@@ -12,17 +12,17 @@ window.DEFAULT_LINES = [
     id: 'ame-ledger', logo: window.DEFAULT_LOGOS['ame-ledger'], order: 1, title: 'AME Ledger',
     description: 'Weekly AME trackers. Upload the raw Excel export and the tables, totals and email-ready reports update on their own.',
     url: 'https://nycollasprobst.github.io/AME-ledger/',
-    category: 'Billing', status: 'live', color: 'blue', newTab: true, hidden: false, opens: 0
+    developer: 'Nycollas Probst', category: 'Billing', status: 'live', color: 'blue', newTab: true, hidden: false, opens: 0
   },
   {
     id: 'expired-rtdd', logo: window.DEFAULT_LOGOS['expired-rtdd'], order: 2, title: 'Expired RTDD - Dashboard',
     description: 'Orders past their RTDD: charge-up follow-ups, ODM replies and the orders still waiting for an answer.',
-    url: 'https://nycollasprobst.github.io/Cards-site/expired-rtdd/', category: 'Orders', status: 'live', color: 'brass', newTab: true, hidden: false, opens: 0
+    url: 'https://nycollasprobst.github.io/Cards-site/expired-rtdd/', developer: 'Nycollas Probst', category: 'Orders', status: 'live', color: 'brass', newTab: true, hidden: false, opens: 0
   },
   {
     id: 'cara-tickets', logo: window.DEFAULT_LOGOS['cara-tickets'], order: 3, title: 'CARA Tickets dashboard',
     description: 'CARA tickets in one view: what is open, who opened it and how long it has been waiting.',
-    url: 'https://nycollasprobst.github.io/Cards-site/cara-tickets/', category: 'Tickets', status: 'live', color: 'violet', newTab: true, hidden: false, opens: 0
+    url: 'https://nycollasprobst.github.io/Cards-site/cara-tickets/', developer: 'Nycollas Probst', category: 'Tickets', status: 'live', color: 'violet', newTab: true, hidden: false, opens: 0
   }
 ];
 
