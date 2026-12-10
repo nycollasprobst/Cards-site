@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Switchboard</title>
+  <meta name="description" content="All of our work dashboards and tools in one place.">
+  <meta name="theme-color" content="#172130">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#lines">Skip to tools</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <button class="brand" id="brand" type="button" aria-label="Switchboard">
+        <svg class="brand-mark" id="brandMark" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="1" y="1" width="46" height="46" rx="12" fill="#22314A"/>
+          <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" fill="none" stroke="#3A4C68"/>
+          <circle cx="15" cy="14" r="6.5" fill="#0F1824" stroke="#D4A84B" stroke-width="2.4"/>
+          <circle cx="33" cy="34" r="6.5" fill="#0F1824" stroke="#D4A84B" stroke-width="2.4"/>
+          <path d="M15 14 C 15 30, 33 18, 33 34" fill="none" stroke="#7A2418" stroke-width="5.4" stroke-linecap="round"/>
+          <path d="M15 14 C 15 30, 33 18, 33 34" fill="none" stroke="#E5533D" stroke-width="3.6" stroke-linecap="round"/>
+          <circle cx="15" cy="14" r="3" fill="#F1D48A"/>
+          <circle cx="33" cy="34" r="3" fill="#F1D48A"/>
+        </svg>
+        <span class="brand-name">Switchboard</span>
+      </button>
+
+      <div class="top-tools">
+        <label class="search" for="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="search" type="search" placeholder="Find a tool" autocomplete="off" spellcheck="false">
+          <kbd>/</kbd>
+        </label>
+        <button class="btn btn-dev" id="devOpen" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+          <span class="lbl">Manage tools</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="greet">
+      <p class="date" id="today"></p>
+      <h1 id="greet">Good morning. <span>Which line?</span></h1>
+      <p class="sub" id="sub">Loading your tools…</p>
+    </section>
+
+    <nav class="chips" id="chips" aria-label="Filter by area" hidden></nav>
+
+    <section id="lines" class="lines" aria-live="polite" aria-busy="true"></section>
+
+    <div class="empty" id="empty" hidden>
+      <p class="empty-title">No tool matches “<span id="emptyQ"></span>”.</p>
+      <p>Try another word, or clear the search with <kbd>Esc</kbd>.</p>
+    </div>
+  </main>
+
+  <footer class="foot wrap">
+    <p id="footNote">Missing a tool? Ask to have it connected here.</p>
+    <p class="foot-sync" id="sync"></p>
+  </footer>
+
+  <!-- The patch cord drawn from the logo to the card under the pointer -->
+  <svg class="cord-layer" id="cordLayer" aria-hidden="true">
+    <path class="cord-shadow" id="cordShadow"/>
+    <path class="cord-outline" id="cordOutline"/>
+    <path class="cord" id="cord"/>
+    <circle class="cord-plug" id="cordPlug" r="6"/>
+  </svg>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Developer key -->
+  <dialog class="modal" id="keyModal" aria-labelledby="keyTitle">
+    <form method="dialog" id="keyForm">
+      <h2 id="keyTitle">Developer access</h2>
+      <p class="muted">Enter your developer key. This browser will remember it until you lock it again.</p>
+      <label class="field">
+        <span>Developer key</span>
+        <input id="keyInput" type="password" autocomplete="current-password" required>
+      </label>
+      <p class="form-error" id="keyError" hidden></p>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button" id="keyCancel">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="keySubmit">Unlock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Developer drawer -->
+  <aside class="drawer" id="drawer" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer-head">
+      <h2 id="drawerTitle">Manage tools</h2>
+      <button class="icon-btn" type="button" id="drawerClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body" id="drawerList">
+      <button class="btn btn-primary btn-wide" type="button" id="addLine">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add a tool
+      </button>
+      <p class="muted small">Drag to reorder. Hidden tools stay out of the public page.</p>
+      <ol class="dev-list" id="devList"></ol>
+      <div class="drawer-foot">
+        <span class="muted small" id="modeNote"></span>
+        <button class="btn btn-ghost btn-sm" type="button" id="lockDev">Lock developer mode</button>
+      </div>
+    </div>
+
+    <form class="drawer-body" id="editForm" hidden novalidate>
+      <button class="link-back" type="button" id="backToList">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        All tools
+      </button>
+      <h3 id="formTitle">Add a tool</h3>
+
+      <label class="field">
+        <span>Name</span>
+        <input name="title" maxlength="60" required placeholder="e.g. AME Ledger">
+      </label>
+      <label class="field">
+        <span>Link</span>
+        <input name="url" type="url" inputmode="url" placeholder="https://…">
+        <small>Leave empty if the tool isn't published yet. The card will show “Link coming soon”.</small>
+      </label>
+      <label class="field">
+        <span>Short description <em class="count" id="descCount">0/160</em></span>
+        <textarea name="description" rows="3" maxlength="160" placeholder="What it's for, in one sentence. Shown when someone hovers the card."></textarea>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Area</span>
+          <input name="category" maxlength="30" list="catList" placeholder="e.g. Billing">
+          <datalist id="catList"></datalist>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="status">
+            <option value="live">Live</option>
+            <option value="beta">Beta</option>
+            <option value="maintenance">Under maintenance</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="field">
+        <legend>Cord colour</legend>
+        <div class="swatches" id="swatches"></div>
+      </fieldset>
+      <div class="field-row">
+        <label class="field">
+          <span>Opens in</span>
+          <select name="newTab">
+            <option value="true">A new tab</option>
+            <option value="false">The same tab</option>
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="hidden">
+          <span>Hide from the public page</span>
+        </label>
+      </div>
+
+      <p class="form-error" id="formError" hidden></p>
+      <div class="actions sticky">
+        <button class="btn btn-danger-ghost" type="button" id="deleteLine" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" type="button" id="cancelEdit">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="saveLine">Save tool</button>
+      </div>
+      <div class="confirm" id="confirmDelete" hidden>
+        <p>Delete <strong id="confirmName"></strong>? Its card and open count are removed for good.</p>
+        <div class="actions">
+          <button class="btn btn-ghost" type="button" id="keepLine">Keep it</button>
+          <button class="btn btn-danger" type="button" id="reallyDelete">Delete tool</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/defaults.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/dev.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+# Switchboard
+
+Página inicial com todos os seus dashboards e ferramentas de trabalho. Cada ferramenta é um card: passar o mouse mostra a descrição e liga um "cabo" da logo até o card; clicar abre a ferramenta.
+
+```
+GitHub Pages (site)  ⇄  Apps Script (ponte)  ⇄  Google Sheets (lista de ferramentas)
+```
+
+Ninguém precisa fazer login para ver e abrir as ferramentas. Só você, com a **chave de desenvolvedor**, consegue adicionar, editar, esconder, reordenar ou apagar cards.
+
+---
+
+## 1. Planilha e Apps Script
+
+1. Crie uma planilha nova no Google Sheets (ex.: **Switchboard – data**).
+2. **Extensões → Apps Script**. Apague o conteúdo do `Código.gs` e cole todo o `apps-script/Code.gs`.
+3. Na primeira linha, troque `DEV_KEY` pela sua chave de desenvolvedor.
+4. Salve. No seletor de funções, escolha **setup** e clique em **Executar**. Autorize quando o Google pedir. A aba **Tools** aparece já com as três ferramentas.
+5. **Implantar → Nova implantação → App da Web**
+   - Executar como: **Eu**
+   - Quem pode acessar: **Qualquer pessoa**
+6. Copie a URL que termina em `/exec`.
+
+> **Mudou o `Code.gs` depois?** **Implantar → Gerenciar implantações → ✏️ → Versão: Nova versão → Implantar.** A URL não muda.
+
+## 2. Site no GitHub Pages
+
+1. Em `js/config.js`, cole a URL:
+   ```js
+   window.APP_CONFIG = { API_URL: 'https://script.google.com/macros/s/…/exec', OWNER_NAME: 'Nycollas' };
+   ```
+2. **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**.
+3. Em um ou dois minutos: `https://nycollasprobst.github.io/Cards-site/`
+
+Com `API_URL` vazia, o site roda em **modo local**: tudo fica só no seu navegador, e qualquer chave libera o modo desenvolvedor. Serve para testar.
+
+## 3. Modo desenvolvedor (só para você)
+
+O botão de edição não aparece para ninguém. Para abrir:
+
+- adicione `?dev` no fim do endereço (`…/Cards-site/?dev`), **ou**
+- aperte **Ctrl + Shift + D** (no Mac, **Cmd + Shift + D**), **ou**
+- clique 5 vezes seguidas na logo.
+
+Digite a `DEV_KEY`. O navegador lembra dela e passa a mostrar o botão **Manage tools**. Lá você:
+
+- **Add a tool**: nome, link, descrição curta (aparece ao passar o mouse, até 160 caracteres), área, status (Live, Beta, Under maintenance), cor do cabo e se abre em nova aba.
+- Arrasta para mudar a ordem (ou usa as setas ↑ ↓ no ícone de arrastar).
+- Esconde um card do público com o ícone de olho, sem apagar.
+- Edita ou apaga.
+- **Lock developer mode** faz o navegador esquecer a chave.
+
+Card sem link mostra "Link coming soon" e não abre nada. É o caso do Expired RTDD e do CARA até você colocar os links.
+
+## 4. O que o site faz sozinho
+
+- Saudação conforme a hora (Good morning / afternoon / evening) e a data do dia.
+- Busca por nome, descrição ou área (atalho **/**). **Enter** abre o primeiro resultado.
+- Teclas **1–9** abrem os cards na ordem.
+- Filtro por área quando existe mais de uma.
+- Contador de aberturas de cada ferramenta (coluna `opens` da planilha).
+- Selo "New" nos cards criados nos últimos 14 dias.
+- Guarda a última lista no navegador, então a página abre na hora mesmo antes da planilha responder.
+
+## Arquivos
+
+```
+index.html            página
+css/styles.css        visual
+js/config.js          URL do Apps Script
+js/defaults.js        ferramentas iniciais (modo local) e cores dos cabos
+js/api.js             conversa com o Apps Script
+js/app.js             cards, cabo, busca e atalhos
+js/dev.js             modo desenvolvedor
+apps-script/Code.gs   backend (cole no Apps Script)
+assets/logo.svg       logo
+favicon.svg           ícone da aba
+```
