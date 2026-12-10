@@ -63,16 +63,20 @@
     <p class="foot-sync" id="sync"></p>
   </footer>
 
+  <button class="gear" id="gear" type="button" aria-label="Developer area" title="Developer area">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- Developer key -->
   <dialog class="modal" id="keyModal" aria-labelledby="keyTitle">
     <form method="dialog" id="keyForm">
-      <h2 id="keyTitle">Developer access</h2>
-      <p class="muted">Enter your developer key. This browser will remember it until you lock it again.</p>
+      <h2 id="keyTitle">Developer area</h2>
+      <p class="muted">Enter the developer password to add and edit tools. This browser will remember it until you lock it again.</p>
       <label class="field">
-        <span>Developer key</span>
-        <input id="keyInput" type="password" autocomplete="current-password" required>
+        <span>Password</span>
+        <input id="keyInput" type="password" autocomplete="off" required>
       </label>
       <p class="form-error" id="keyError" hidden></p>
       <div class="actions">
@@ -100,7 +104,7 @@
       <ol class="dev-list" id="devList"></ol>
       <div class="drawer-foot">
         <span class="muted small" id="modeNote"></span>
-        <button class="btn btn-ghost btn-sm" type="button" id="lockDev">Lock developer mode</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="lockDev">Lock developer area</button>
       </div>
     </div>
 

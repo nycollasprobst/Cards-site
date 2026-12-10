@@ -1,6 +1,6 @@
-/* Developer mode: hidden unless unlocked with the developer key.
-   Ways in: add ?dev to the address, press Ctrl+Shift+D (Cmd+Shift+D on Mac),
-   or click the logo five times quickly. */
+/* Developer area: opened from the small gear in the bottom-right corner.
+   The password is DEV_KEY in apps-script/Code.gs; the Apps Script checks it.
+   Shortcuts also work: ?dev in the address, or Ctrl+Shift+D (Cmd+Shift+D on Mac). */
 (function () {
   'use strict';
   const API = window.API, SB = window.SB, COLORS = window.CORD_COLORS;
@@ -8,7 +8,7 @@
   const esc = SB.esc;
 
   const el = {
-    devOpen: $('#devOpen'), brand: $('#brand'),
+    devOpen: $('#devOpen'), brand: $('#brand'), gear: $('#gear'),
     keyModal: $('#keyModal'), keyForm: $('#keyForm'), keyInput: $('#keyInput'), keyError: $('#keyError'), keyCancel: $('#keyCancel'), keySubmit: $('#keySubmit'),
     drawer: $('#drawer'), scrim: $('#scrim'), close: $('#drawerClose'),
     listView: $('#drawerList'), list: $('#devList'), add: $('#addLine'), lock: $('#lockDev'), modeNote: $('#modeNote'),
@@ -32,7 +32,7 @@
   el.keyForm.addEventListener('submit', async e => {
     e.preventDefault();
     const key = el.keyInput.value.trim();
-    if (!key) { showErr(el.keyError, 'Type your developer key.'); return; }
+    if (!key) { showErr(el.keyError, 'Type the developer password.'); return; }
     el.keySubmit.disabled = true; el.keySubmit.textContent = 'Checking…';
     try {
       await API.checkKey(key);
@@ -41,10 +41,10 @@
       showDevButton(true);
       SB.setDev(true);
       await SB.load(true);
-      SB.toast('Developer mode unlocked on this browser');
+      SB.toast('Developer area unlocked on this browser');
       openDrawer();
     } catch (err) {
-      showErr(el.keyError, err.code === 'bad_key' ? 'That key doesn’t match. Check it and try again.' : err.message);
+      showErr(el.keyError, err.code === 'bad_key' ? 'Wrong password. Check it and try again.' : err.message);
     } finally {
       el.keySubmit.disabled = false; el.keySubmit.textContent = 'Unlock';
     }
@@ -57,12 +57,7 @@
       closeDrawer();
     }
   });
-  let clicks = [];
-  el.brand.addEventListener('click', () => {
-    const now = Date.now();
-    clicks = clicks.filter(t => now - t < 2000).concat(now);
-    if (clicks.length >= 5) { clicks = []; askKey(); }
-  });
+  el.gear.addEventListener('click', askKey);
   el.devOpen.addEventListener('click', openDrawer);
 
   /* ---------- drawer ---------- */
@@ -273,7 +268,7 @@
     closeDrawer();
     SB.setDev(false);
     await SB.load(true);
-    SB.toast('Developer mode locked. This browser sees the public page again.');
+    SB.toast('Developer area locked. This browser sees the public page again.');
   });
 
   /* ---------- errors ---------- */
@@ -282,7 +277,7 @@
     console.error(err);
     if (err.code === 'bad_key') {
       API.setDevKey(''); showDevButton(false); SB.setDev(false); closeDrawer();
-      SB.toast('Your developer key changed. Unlock again with the new key.', 'error');
+      SB.toast('The developer password changed. Click the gear and enter the new one.', 'error');
       return;
     }
     const msg = err.message === 'Failed to fetch' ? 'Couldn’t reach the spreadsheet. Check your connection and try again.' : err.message;

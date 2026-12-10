@@ -34,21 +34,19 @@ Ninguém precisa fazer login para ver e abrir as ferramentas. Só você, com a *
 
 Com `API_URL` vazia, o site roda em **modo local**: tudo fica só no seu navegador, e qualquer chave libera o modo desenvolvedor. Serve para testar.
 
-## 3. Modo desenvolvedor (só para você)
+## 3. Área de desenvolvedor (só para você)
 
-O botão de edição não aparece para ninguém. Para abrir:
+A senha é a `DEV_KEY`, na primeira linha de código do `apps-script/Code.gs`. Ela fica só no Apps Script: não aparece no GitHub e quem confere é o próprio script.
 
-- adicione `?dev` no fim do endereço (`…/Cards-site/?dev`), **ou**
-- aperte **Ctrl + Shift + D** (no Mac, **Cmd + Shift + D**), **ou**
-- clique 5 vezes seguidas na logo.
+No canto inferior direito da página há uma pequena engrenagem, quase transparente. Clique nela, digite a senha e a área de desenvolvedor abre. O navegador lembra a senha e passa a mostrar o botão **Manage tools** no topo. Atalhos que também funcionam: `?dev` no fim do endereço ou **Ctrl + Shift + D**.
 
-Digite a `DEV_KEY`. O navegador lembra dela e passa a mostrar o botão **Manage tools**. Lá você:
+Na área de desenvolvedor você pode:
 
 - **Add a tool**: nome, link, descrição curta (aparece ao passar o mouse, até 160 caracteres), área, status (Live, Beta, Under maintenance), cor do ícone e se abre em nova aba.
 - Arrasta para mudar a ordem (ou usa as setas ↑ ↓ no ícone de arrastar).
 - Esconde um card do público com o ícone de olho, sem apagar.
 - Edita ou apaga.
-- **Lock developer mode** faz o navegador esquecer a chave.
+- **Lock developer area** faz o navegador esquecer a senha.
 
 Card sem link mostra "Coming soon" e não abre nada. É o caso do Expired RTDD e do CARA até você colocar os links.
 

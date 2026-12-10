@@ -6,7 +6,7 @@
  * Adding, editing, hiding, reordering or deleting needs DEV_KEY.
  */
 
-const DEV_KEY = 'change-this-key';      // <- your developer key
+const DEV_KEY = 'change-this-key';      // <- SUA SENHA DE DESENVOLVEDOR (troque aqui, mantendo as aspas)
 const SHEET_NAME = 'Tools';
 
 const HEAD = ['id', 'order', 'title', 'description', 'url', 'category', 'status', 'color',

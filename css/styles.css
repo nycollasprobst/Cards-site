@@ -265,6 +265,17 @@ kbd {
 .foot { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: .82rem; }
 .foot p { margin: 0; }
 
+/* ---------- Developer gear (discreet, bottom-right corner) ---------- */
+.gear {
+  position: fixed; right: 18px; bottom: 18px; z-index: 30;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid transparent; background: transparent; color: var(--ink-3);
+  opacity: .45; cursor: pointer;
+  transition: opacity .2s, background .2s, border-color .2s, color .2s, transform .5s var(--ease);
+}
+.gear svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gear:hover, .gear:focus-visible { opacity: 1; background: var(--surface); border-color: var(--line-2); color: var(--ink); box-shadow: var(--shadow-1); transform: rotate(60deg); }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 60;
@@ -288,6 +299,8 @@ kbd {
 .modal[open] { animation: pop .3s var(--ease); }
 .modal h2 { margin: 0 0 6px; font-family: var(--f-disp); font-size: 1.25rem; letter-spacing: -.02em; }
 .modal p { margin: 0 0 18px; font-size: .9rem; }
+.modal .actions { margin-top: 18px; }
+.modal .form-error { margin-top: 12px; }
 
 /* ---------- Drawer ---------- */
 .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(22, 24, 29, .28); opacity: 0; transition: opacity .3s; }

@@ -59,7 +59,7 @@
     },
 
     async checkKey(key) {
-      if (this.isLocal) { if (!key) throw new Error('Type a key.'); return true; }
+      if (this.isLocal) { if (!key) throw new Error('Type the password.'); return true; }
       await call('POST', { action: 'checkKey', key });
       return true;
     },
